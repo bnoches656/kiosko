@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔐 Panel Admin</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: linear-gradient(135deg,#1e293b,#334155); min-height:100vh; margin:0; padding:16px; color:#1e293b; }
+  .login { max-width:380px; margin:80px auto; background:#fff; padding:30px; border-radius:20px; box-shadow:0 20px 60px rgba(0,0,0,0.4); }
+  .login h1 { text-align:center; margin:0 0 20px; font-size:1.5em; }
+  .login input { width:100%; padding:14px; border:2px solid #cbd5e1; border-radius:12px; font-size:1em; margin-bottom:12px; text-align:center; }
+  .login button { width:100%; padding:14px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:12px; font-weight:800; font-size:1em; cursor:pointer; text-transform:uppercase; }
+  .login .error { color:#dc2626; text-align:center; font-size:0.85em; margin-top:8px; }
+  #panel { display:none; max-width:1100px; margin:0 auto; }
+  .header { background:#fff; padding:18px 24px; border-radius:16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 10px 30px rgba(0,0,0,0.2); }
+  .header h1 { margin:0; font-size:1.3em; }
+  .header button { background:#ef4444; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-weight:700; cursor:pointer; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:12px; margin-bottom:16px; }
+  .stat { background:#fff; padding:18px; border-radius:16px; box-shadow:0 8px 24px rgba(0,0,0,0.15); }
+  .stat .label { font-size:0.75em; color:#64748b; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; }
+  .stat .valor { font-size:1.8em; font-weight:800; color:#059669; margin-top:4px; }
+  .stat .sub { font-size:0.75em; color:#94a3b8; margin-top:2px; }
+  .card { background:#fff; padding:20px; border-radius:16px; margin-bottom:16px; box-shadow:0 8px 24px rgba(0,0,0,0.15); }
+  .card h2 { margin:0 0 14px; font-size:1.05em; display:flex; justify-content:space-between; align-items:center; }
+  .card h2 button { background:#3b82f6; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-size:0.8em; font-weight:700; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; font-size:0.85em; }
+  th { text-align:left; padding:8px; background:#f1f5f9; color:#475569; font-size:0.8em; text-transform:uppercase; }
+  td { padding:8px; border-bottom:1px solid #e2e8f0; }
+  tr:hover td { background:#f8fafc; }
+  .barra { height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden; margin-top:2px; }
+  .barra div { height:100%; background:linear-gradient(90deg,#10b981,#34d399); border-radius:3px; transition:width 0.5s; }
+  .upload { background:#fef3c7; border:2px dashed #f59e0b; padding:16px; border-radius:12px; margin-top:12px; }
+  .upload input { display:none; }
+  .upload label { display:inline-block; background:#f59e0b; color:#fff; padding:10px 18px; border-radius:10px; font-weight:800; cursor:pointer; }
+  .upload .hint { font-size:0.8em; color:#92400e; margin-top:8px; }
+  .upload textarea { width:100%; height:120px; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-family:monospace; font-size:0.8em; margin-top:8px; }
+  .empty { text-align:center; color:#94a3b8; font-style:italic; padding:20px; font-size:0.9em; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#10b981; color:#fff; padding:14px 24px; border-radius:12px; font-weight:800; box-shadow:0 10px 30px rgba(0,0,0,0.3); display:none; z-index:9999; }
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <h1>🔐 Panel Admin</h1>
+  <input type="password" id="passInput" placeholder="Contraseña" autocomplete="current-password">
+  <button onclick="intentarLogin()">Entrar</button>
+  <div class="error" id="loginError"></div>
+</div>
+<div id="panel">
+  <div class="header">
+    <h1>📊 Panel de Ventas</h1>
+    <button onclick="logout()">Salir</button>
+  </div>
+  <div class="grid" id="statsGrid"></div>
+  <div class="card">
+    <h2>🏆 Productos más vendidos <button onclick="cargarTodo()">🔄 Refrescar</button></h2>
+    <table><thead><tr><th>#</th><th>Producto</th><th>Cantidad</th><th>Ingresos</th></tr></thead><tbody id="tablaTop"></tbody></table>
+    <div class="empty" id="topVacio" style="display:none;">Sin ventas registradas.</div>
+  </div>
+  <div class="card">
+    <h2>📈 Ventas recientes</h2>
+    <table><thead><tr><th>Hora</th><th>Mesa</th><th>Items</th><th>Total</th></tr></thead><tbody id="tablaVentas"></tbody></table>
+    <div class="empty" id="ventasVacio" style="display:none;">Sin ventas registradas.</div>
+  </div>
+  <div class="card">
+    <h2>📦 Gestión de productos</h2>
+    <p style="font-size:0.85em; color:#64748b;">Pega el JSON de <b>config.json</b> actualizado y descárgalo para subirlo a GitHub.</p>
+    <div class="upload">
+      <label for="fileInput">📁 Cargar config.json actual</label>
+      <input type="file" id="fileInput" accept=".json" onchange="cargarConfigLocal(event)">
+      <div class="hint">O edita directamente el JSON abajo:</div>
+      <textarea id="jsonEditor" placeholder='{"version":"1.0.0","productos":[...]}'></textarea>
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button onclick="descargarConfig()" style="background:#10b981; color:#fff; border:none; padding:10px 18px; border-radius:10px; font-weight:800; cursor:pointer;">⬇️ Descargar config.json</button>
+        <button onclick="descargarVersion()" style="background:#f59e0b; color:#fff; border:none; padding:10px 18px; border-radius:10px; font-weight:800; cursor:pointer;">⬇️ Descargar version.json</button>
+        <input type="text" id="nuevaVersion" placeholder="1.1.0" style="padding:10px; border:1px solid #cbd5e1; border-radius:10px; width:100px;">
+      </div>
+      <div class="hint">Sube estos 2 archivos a tu repo de GitHub. La app se actualizará sola.</div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const PASSWORD_ADMIN = '1234';
+const SESSION_KEY = 'adminSesion';
+
+function intentarLogin() {
+  const pass = document.getElementById('passInput').value;
+  if (pass === PASSWORD_ADMIN) {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('panel').style.display = 'block';
+    cargarTodo();
+  } else {
+    document.getElementById('loginError').textContent = '❌ Contraseña incorrecta';
+    document.getElementById('passInput').value = '';
+  }
+}
+document.getElementById('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') intentarLogin(); });
+function logout() { sessionStorage.removeItem(SESSION_KEY); location.reload(); }
+
+function cargarTodo() {
+  let datos = { ventas: [], totalDia: 0, porProducto: {} };
+  const hist = localStorage.getItem('cobroPedidos_v6');
+  if (hist) {
+    try {
+      const h = JSON.parse(hist);
+      if (Array.isArray(h.historial)) {
+        datos.ventas = h.historial;
+        datos.totalDia = h.historial.reduce((s,v)=>s+v.total,0);
+        
+        // Calcular por producto
+        const porProd = {};
+        h.historial.forEach(v => {
+          if (!v.items) return;
+          v.items.split(', ').forEach(itemStr => {
+            const m = itemStr.match(/^(\d+)x\s+(.+)$/);
+            if (m) {
+              const cant = parseInt(m[1]); const nombre = m[2];
+              if (!porProd[nombre]) porProd[nombre] = { cantidad: 0, ingresos: 0 };
+              porProd[nombre].cantidad += cant;
+            }
+          });
+        });
+        datos.porProducto = porProd;
+      }
+    } catch(e) {}
+  }
+  renderStats(datos); renderTop(datos); renderVentas(datos);
+}
+
+function renderStats(datos) {
+  const ventas = datos.ventas || [];
+  const total = ventas.reduce((s,v)=>s+v.total,0);
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat"><div class="label">💰 Total vendido hoy</div><div class="valor">${total.toFixed(2)}</div><div class="sub">CUP</div></div>
+    <div class="stat"><div class="label">🧾 Nº de pedidos</div><div class="valor">${ventas.length}</div><div class="sub">cobrados</div></div>
+    <div class="stat"><div class="label">📊 Ticket promedio</div><div class="valor">${ventas.length ? (total/ventas.length).toFixed(2) : '0.00'}</div><div class="sub">CUP / pedido</div></div>
+    <div class="stat"><div class="label">📦 Productos vendidos</div><div class="valor">${Object.values(datos.porProducto || {}).reduce((s,p)=>s+(p.cantidad||0),0)}</div><div class="sub">unidades</div></div>
+  `;
+}
+
+function renderTop(datos) {
+  const tbody = document.getElementById('tablaTop');
+  const vacio = document.getElementById('topVacio');
+  const porProd = datos.porProducto || {};
+  const arr = Object.entries(porProd).map(([nombre, info]) => ({ nombre, ...info }));
+  arr.sort((a,b) => b.cantidad - a.cantidad);
+  if (arr.length === 0) { tbody.innerHTML = ''; vacio.style.display = 'block'; return; }
+  vacio.style.display = 'none';
+  const max = arr[0].cantidad || 1;
+  tbody.innerHTML = arr.slice(0, 15).map((p, i) => `
+    <tr><td><b>${i+1}</b></td><td>${p.nombre}<div class="barra"><div style="width:${(p.cantidad/max)*100}%"></div></div></td><td><b>${p.cantidad}</b></td><td>${(p.ingresos||0).toFixed(2)} CUP</td></tr>
+  `).join('');
+}
+
+function renderVentas(datos) {
+  const tbody = document.getElementById('tablaVentas');
+  const vacio = document.getElementById('ventasVacio');
+  const ventas = (datos.ventas || []).slice(0, 20);
+  if (ventas.length === 0) { tbody.innerHTML = ''; vacio.style.display = 'block'; return; }
+  vacio.style.display = 'none';
+  tbody.innerHTML = ventas.map(v => `
+    <tr><td>${v.fecha || '-'}</td><td><b>${v.mesa || '-'}</b></td><td style="font-size:0.85em;">${v.items || '-'}</td><td><b style="color:#059669;">${(v.total||0).toFixed(2)} CUP</b></td></tr>
+  `).join('');
+}
+
+function cargarConfigLocal(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => { document.getElementById('jsonEditor').value = ev.target.result; toast('✅ Config cargado en el editor'); };
+  reader.readAsText(file);
+}
+
+function descargarConfig() {
+  const txt = document.getElementById('jsonEditor').value.trim();
+  if (!txt) { toast('⚠️ El editor está vacío'); return; }
+  try { JSON.parse(txt); } catch(e) { toast('❌ JSON inválido: ' + e.message); return; }
+  const blob = new Blob([txt], { type: 'application/json' });
+  descargarBlob(blob, 'config.json'); toast('✅ config.json descargado');
+}
+
+function descargarVersion() {
+  const v = document.getElementById('nuevaVersion').value.trim() || '1.0.1';
+  const obj = { version: v, fecha: new Date().toISOString().split('T')[0], notas: 'Actualización de productos' };
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  descargarBlob(blob, 'version.json'); toast('✅ version.json (' + v + ') descargado');
+}
+
+function descargarBlob(blob, nombre) {
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = nombre; a.click(); URL.revokeObjectURL(url);
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._timer); t._timer = setTimeout(() => t.style.display = 'none', 2500);
+}
+
+if (sessionStorage.getItem(SESSION_KEY) === '1') {
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('panel').style.display = 'block';
+  cargarTodo();
+}
+</script>
+</body>
+</html>
