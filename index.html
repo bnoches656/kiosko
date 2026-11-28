@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🧾 Cobro de Pedidos</title>
 <style>
-  /* Tus estilos originales intactos */
+  /* Tus estilos intactos */
   * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
   html, body { touch-action: manipulation; overflow-anchor: none; scroll-behavior: auto; }
   body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); background-attachment: fixed; min-height: 100vh; margin: 0; padding: 16px 16px 16px 90px; color: #1e293b; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -17,13 +17,13 @@
   h2 { margin: 0 0 12px; color: #1e293b; font-size: 1.05em; display: flex; align-items: center; gap: 8px; font-weight: 700; flex-wrap: wrap; }
   .widget-mesas { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 1000; background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); padding: 10px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.3); box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
   .widget-mesas .titulo-w { color: #fff; font-size: 0.65em; font-weight: 800; text-align: center; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; text-shadow: 0 1px 4px rgba(0,0,0,0.4); }
-  .mesa-btn { width: 58px; height: 52px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.5); background: #fff; color: #1e293b; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 0.62em; transition: all 0.18s; text-transform: uppercase; letter-spacing: 0.3px; line-height: 1.1; box-shadow: 0 3px 10px rgba(0,0,0,0.15); position: relative; scroll-margin: 0; }
+  .mesa-btn { width: 58px; height: 52px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.5); background: #fff; color: #1e293b; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 0.62em; transition: all 0.18s; text-transform: uppercase; letter-spacing: 0.3px; line-height: 1.1; box-shadow: 0 3px 10px rgba(0,0,0,0.15); position: relative; }
   .mesa-btn .mesa-icon { font-size: 1.4em; line-height: 1; margin-bottom: 1px; }
   .mesa-btn.activa { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border-color: #fff; box-shadow: 0 4px 16px rgba(16,185,129,0.6); transform: scale(1.05); }
   .mesa-btn.activa::after { content: '✓'; position: absolute; top: -5px; right: -5px; background: #fff; color: #059669; width: 18px; height: 18px; border-radius: 50%; font-size: 0.7em; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
   @media (max-width: 800px) { .widget-mesas { left: 0; right: 0; top: auto; bottom: 0; transform: none; flex-direction: row; justify-content: center; flex-wrap: wrap; border-radius: 16px 16px 0 0; padding: 8px 10px; } .widget-mesas .titulo-w { width: 100%; margin-bottom: 4px; } .mesa-btn { width: 52px; height: 46px; } }
   .tabs { display: flex; gap: 6px; margin-bottom: 14px; background: #f1f5f9; padding: 5px; border-radius: 12px; flex-wrap: wrap; }
-  .tab { flex: 1; min-width: 60px; padding: 10px 4px; border: none; border-radius: 9px; cursor: pointer; font-size: 0.72em; font-weight: 700; color: #64748b; background: transparent; transition: all 0.2s; text-transform: uppercase; letter-spacing: 0.2px; scroll-margin: 0; }
+  .tab { flex: 1; min-width: 60px; padding: 10px 4px; border: none; border-radius: 9px; cursor: pointer; font-size: 0.72em; font-weight: 700; color: #64748b; background: transparent; transition: all 0.2s; text-transform: uppercase; letter-spacing: 0.2px; }
   .tab.activo-comidas { background: linear-gradient(135deg,#f97316,#ea580c); color:#fff; }
   .tab.activo-liquidos { background: linear-gradient(135deg,#06b6d4,#0891b2); color:#fff; }
   .tab.activo-panes { background: linear-gradient(135deg,#a16207,#854d0e); color:#fff; }
@@ -260,18 +260,11 @@ function cobrar() {
   
   historial.unshift(nuevaVenta);
   renderHistorial();
-  
-  // 1. Se resetea la cuenta visualmente (cobra normal)
   resetCuenta();
   alert('✅ Cobro registrado. Pedido #' + numPedido);
 
-  // 2. Se envía a GitHub EN SEGUNDO PLANO (sin bloquear)
   enviarVentaAGitHub(nuevaVenta).then(ok => {
-    if (ok) {
-      console.log('✅ Sincronizado con GitHub:', nuevaVenta.num);
-    } else {
-      console.log('⚠️ Venta en cola local. Se reintentará.');
-    }
+    if (ok) console.log('✅ Sincronizado con GitHub:', nuevaVenta.num);
   });
 }
 
@@ -310,15 +303,7 @@ function renderPendientes() {
     const div = document.createElement('div');
     div.className = 'pendiente-item';
     div.onclick = (e) => { if (e.target.classList.contains('p-accion')) return; abrirModalPendiente(p.id); };
-    div.innerHTML = `
-      <div class="p-info">
-        <div class="p-mesa">🪑 ${p.mesa}</div>
-        <div class="p-items">${p.items}</div>
-        <div class="p-hora">⏰ ${p.fecha}</div>
-      </div>
-      <div class="p-monto">${p.total.toFixed(2)}<br><small style="font-size:0.6em; font-weight:600;">CUP</small></div>
-      <button class="p-accion" onclick="abrirModalPendiente(${p.id})">Gestionar</button>
-    `;
+    div.innerHTML = `<div class="p-info"><div class="p-mesa">🪑 ${p.mesa}</div><div class="p-items">${p.items}</div><div class="p-hora">⏰ ${p.fecha}</div></div><div class="p-monto">${p.total.toFixed(2)}<br><small style="font-size:0.6em; font-weight:600;">CUP</small></div><button class="p-accion" onclick="abrirModalPendiente(${p.id})">Gestionar</button>`;
     listaPendientes.appendChild(div);
   });
 }
@@ -335,17 +320,14 @@ function abrirModalPendiente(id) {
   modalTotal.textContent = p.total.toFixed(2) + ' CUP';
   modalDinero.value = '';
   actualizarVueltoModal();
-  vistaDetalle.classList.remove('oculto');
-  vistaAgregar.classList.remove('visible');
+  vistaDetalle.classList.remove('oculto'); vistaAgregar.classList.remove('visible');
   modalPendiente.classList.add('visible');
 }
 
 function actualizarVueltoModal() {
   const p = pendientes.find(x => x.id === pendienteEditandoId);
   if (!p) return;
-  const total = p.total;
-  const recibido = parseFloat(modalDinero.value) || 0;
-  const diff = recibido - total;
+  const total = p.total; const recibido = parseFloat(modalDinero.value) || 0; const diff = recibido - total;
   modalMrVuelto.className = 'mr-box'; modalMrEstado.className = 'mr-box';
   if (recibido === 0) { modalVuelto.textContent = '—'; modalEstado.textContent = '—'; modalMrVuelto.classList.add('mr-exacto'); modalMrEstado.classList.add('mr-exacto'); return; }
   if (diff > 0.001) { modalVuelto.textContent = diff.toFixed(2) + ' CUP'; modalEstado.textContent = '💵 VUELTO'; modalMrVuelto.classList.add('mr-vuelto'); modalMrEstado.classList.add('mr-vuelto'); }
@@ -373,25 +355,12 @@ function confirmarPendiente(accion) {
     if (!confirm(msg + '\n\n¿Confirmar cobro?')) return;
 
     numPedido++;
-    const ventaCobrada = {
-      num: numPedido,
-      fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
-      mesa: p.mesa,
-      items: p.items,
-      total: total,
-      recibido: recibidoFinal,
-      vuelto: diffFinal,
-      estado: 'cobrado'
-    };
+    const ventaCobrada = { num: numPedido, fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }), mesa: p.mesa, items: p.items, total: total, recibido: recibidoFinal, vuelto: diffFinal, estado: 'cobrado' };
     historial.unshift(ventaCobrada);
     renderHistorial();
     alert('💰 Pedido de ' + p.mesa + ' COBRADO.\nVuelto: ' + (diffFinal > 0 ? diffFinal.toFixed(2) : '0.00') + ' CUP');
 
-    // Enviar a GitHub
-    enviarVentaAGitHub(ventaCobrada).then(ok => {
-      if (ok) console.log('✅ Pendiente cobrado y sincronizado:', ventaCobrada.num);
-    });
-
+    enviarVentaAGitHub(ventaCobrada).then(ok => { if (ok) console.log('✅ Pendiente cobrado y sincronizado:', ventaCobrada.num); });
   } else if (accion === 'retirar') {
     if (!confirm('¿Eliminar este pedido porque NO se realizó?')) return;
     alert('🚫 Pedido eliminado.');
@@ -414,151 +383,113 @@ function abrirAgregarProductos() {
   vistaDetalle.classList.add('oculto'); vistaAgregar.classList.add('visible');
 }
 
-function cambiarTabAgregar(cat) {
-  agregarTabActiva = cat;
-  document.querySelectorAll('.agregar-tab').forEach(t => { t.className = 'agregar-tab'; if (t.dataset.cat === cat) t.classList.add('activo-' + cat); });
-  renderAgregarBloques();
-}
-
-function renderAgregarBloques() {
-  agregarBloques.innerHTML = '';
-  productos.filter(p => p.cat === agregarTabActiva).forEach(p => {
-    const div = document.createElement('div');
-    div.className = 'ag-bloque';
-    const item = agregarItems.find(i => i.id === p.id);
-    if (item) div.classList.add('agregado');
-    div.innerHTML = `<div class="ag-emoji">${p.emoji}</div><div class="ag-nombre">${p.nombre}</div><div class="ag-precio">${p.precio} CUP</div>${item ? `<span class="ag-badge">${item.cantidad}</span>` : ''}`;
-    div.onclick = () => agregarItemAlPedido(p);
-    agregarBloques.appendChild(div);
-  });
-}
-
-function agregarItemAlPedido(p) {
-  const ex = agregarItems.find(i => i.id === p.id);
-  if (ex) ex.cantidad++; else agregarItems.push({ id: p.id, emoji: p.emoji, nombre: p.nombre, precio: p.precio, cantidad: 1 });
-  renderAgregarBloques(); renderAgregarLista();
-}
-
-function cambiarCantidadAgregar(id, delta) {
-  const item = agregarItems.find(i => i.id === id);
-  if (!item) return;
-  item.cantidad += delta;
-  if (item.cantidad <= 0) agregarItems = agregarItems.filter(i => i.id !== id);
-  renderAgregarBloques(); renderAgregarLista();
-}
+function cambiarTabAgregar(cat) { agregarTabActiva = cat; document.querySelectorAll('.agregar-tab').forEach(t => { t.className = 'agregar-tab'; if (t.dataset.cat === cat) t.classList.add('activo-' + cat); }); renderAgregarBloques(); }
+function renderAgregarBloques() { agregarBloques.innerHTML = ''; productos.filter(p => p.cat === agregarTabActiva).forEach(p => { const div = document.createElement('div'); div.className = 'ag-bloque'; const item = agregarItems.find(i => i.id === p.id); if (item) div.classList.add('agregado'); div.innerHTML = `<div class="ag-emoji">${p.emoji}</div><div class="ag-nombre">${p.nombre}</div><div class="ag-precio">${p.precio} CUP</div>${item ? `<span class="ag-badge">${item.cantidad}</span>` : ''}`; div.onclick = () => agregarItemAlPedido(p); agregarBloques.appendChild(div); }); }
+function agregarItemAlPedido(p) { const ex = agregarItems.find(i => i.id === p.id); if (ex) ex.cantidad++; else agregarItems.push({ id: p.id, emoji: p.emoji, nombre: p.nombre, precio: p.precio, cantidad: 1 }); renderAgregarBloques(); renderAgregarLista(); }
+function cambiarCantidadAgregar(id, delta) { const item = agregarItems.find(i => i.id === id); if (!item) return; item.cantidad += delta; if (item.cantidad <= 0) agregarItems = agregarItems.filter(i => i.id !== id); renderAgregarBloques(); renderAgregarLista(); }
 
 function renderAgregarLista() {
   agregarLista.innerHTML = '';
-  if (agregarItems.length === 0) {
-    agregarLista.innerHTML = '<div style="text-align:center; color:#94a3b8; font-style:italic; font-size:0.85em; padding:10px;">Selecciona productos.</div>';
-    agregarTotalEl.textContent = '0.00 CUP';
-    btnConfirmarAgregar.disabled = true;
-    return;
-  }
-  const p = pendientes.find(x => x.id === pendienteEditandoId);
-  const descOriginal = p ? p.descuento : 0;
-  let nuevoSubtotal = agregarItems.reduce((s, i) => s + i.precio * i.cantidad, 0);
-  const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * descOriginal / 100);
-
-  agregarItems.forEach(item => {
-    const div = document.createElement('div');
-    div.className = 'al-item';
-    div.innerHTML = `<span class="al-nombre">${item.emoji} ${item.nombre}</span><span class="al-controles"><button class="al-menos" onclick="cambiarCantidadAgregar(${item.id},-1)">−</button><span>${item.cantidad}</span><button class="al-mas" onclick="cambiarCantidadAgregar(${item.id},1)">+</button></span><span class="al-precio">${(item.precio * item.cantidad).toFixed(0)}</span>`;
-    agregarLista.appendChild(div);
-  });
-  agregarTotalEl.textContent = nuevoTotal.toFixed(2) + ' CUP';
-  btnConfirmarAgregar.disabled = false;
+  if (agregarItems.length === 0) { agregarLista.innerHTML = '<div style="text-align:center; color:#94a3b8; font-style:italic; font-size:0.85em; padding:10px;">Selecciona productos.</div>'; agregarTotalEl.textContent = '0.00 CUP'; btnConfirmarAgregar.disabled = true; return; }
+  const p = pendientes.find(x => x.id === pendienteEditandoId); const descOriginal = p ? p.descuento : 0; let nuevoSubtotal = agregarItems.reduce((s, i) => s + i.precio * i.cantidad, 0); const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * descOriginal / 100);
+  agregarItems.forEach(item => { const div = document.createElement('div'); div.className = 'al-item'; div.innerHTML = `<span class="al-nombre">${item.emoji} ${item.nombre}</span><span class="al-controles"><button class="al-menos" onclick="cambiarCantidadAgregar(${item.id},-1)">−</button><span>${item.cantidad}</span><button class="al-mas" onclick="cambiarCantidadAgregar(${item.id},1)">+</button></span><span class="al-precio">${(item.precio * item.cantidad).toFixed(0)}</span>`; agregarLista.appendChild(div); });
+  agregarTotalEl.textContent = nuevoTotal.toFixed(2) + ' CUP'; btnConfirmarAgregar.disabled = false;
 }
 
 function cancelarAgregar() { agregarItems = []; vistaAgregar.classList.remove('visible'); vistaDetalle.classList.remove('oculto'); }
 
 function confirmarAgregar() {
-  if (!pendienteEditandoId) return;
-  const idx = pendientes.findIndex(x => x.id === pendienteEditandoId);
-  if (idx === -1) return;
-  const nuevosItems = agregarItems.filter(i => i.cantidad > 0);
-  if (nuevosItems.length === 0) { alert('No has agregado ningún producto.'); return; }
-  const p = pendientes[idx];
-  const nuevoSubtotal = nuevosItems.reduce((s, i) => s + i.precio * i.cantidad, 0);
-  const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * p.descuento / 100);
+  if (!pendienteEditandoId) return; const idx = pendientes.findIndex(x => x.id === pendienteEditandoId); if (idx === -1) return;
+  const nuevosItems = agregarItems.filter(i => i.cantidad > 0); if (nuevosItems.length === 0) { alert('No has agregado ningún producto.'); return; }
+  const p = pendientes[idx]; const nuevoSubtotal = nuevosItems.reduce((s, i) => s + i.precio * i.cantidad, 0); const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * p.descuento / 100);
   if (!confirm(`¿Agregar estos productos al pedido de ${p.mesa}?\n\nNuevo total: ${nuevoTotal.toFixed(2)} CUP`)) return;
-  p.itemsDetalle = nuevosItems.map(i => ({...i}));
-  p.items = nuevosItems.map(i => `${i.cantidad}x ${i.nombre}`).join(', ');
-  p.subtotal = nuevoSubtotal; p.total = nuevoTotal;
-  renderPendientes(); guardarEstado(); agregarItems = [];
-  abrirModalPendiente(pendienteEditandoId);
+  p.itemsDetalle = nuevosItems.map(i => ({...i})); p.items = nuevosItems.map(i => `${i.cantidad}x ${i.nombre}`).join(', '); p.subtotal = nuevoSubtotal; p.total = nuevoTotal;
+  renderPendientes(); guardarEstado(); agregarItems = []; abrirModalPendiente(pendienteEditandoId);
 }
 
 function renderHistorial() {
   listaHistorial.innerHTML = '';
-  if (historial.length === 0) {
-    listaHistorial.innerHTML = '<li style="justify-content:center; color:#94a3b8; font-style:italic;">No hay ventas registradas hoy.</li>';
-    totalHistorialEl.textContent = '0.00 CUP';
-    return;
-  }
-  historial.forEach(h => {
-    const li = document.createElement('li');
-    li.innerHTML = `<div><b>#${h.num} · ${h.fecha}</b><span style="background:#d1fae5; color:#065f46; padding:1px 7px; border-radius:6px; font-weight:800; margin-left:4px; font-size:0.85em;">Cobrado</span><br><small style="color:#94a3b8;"><span style="color:#ea580c; font-weight:800;">🪑 ${h.mesa}</span> · ${h.items}</small></div><span style="font-weight:800; color:#059669; white-space:nowrap;">${h.total.toFixed(2)} CUP</span>`;
-    listaHistorial.appendChild(li);
-  });
-  const totalDia = historial.reduce((s, h) => s + h.total, 0);
-  totalHistorialEl.textContent = totalDia.toFixed(2) + ' CUP';
+  if (historial.length === 0) { listaHistorial.innerHTML = '<li style="justify-content:center; color:#94a3b8; font-style:italic;">No hay ventas registradas hoy.</li>'; totalHistorialEl.textContent = '0.00 CUP'; return; }
+  historial.forEach(h => { const li = document.createElement('li'); li.innerHTML = `<div><b>#${h.num} · ${h.fecha}</b><span style="background:#d1fae5; color:#065f46; padding:1px 7px; border-radius:6px; font-weight:800; margin-left:4px; font-size:0.85em;">Cobrado</span><br><small style="color:#94a3b8;"><span style="color:#ea580c; font-weight:800;">🪑 ${h.mesa}</span> · ${h.items}</small></div><span style="font-weight:800; color:#059669; white-space:nowrap;">${h.total.toFixed(2)} CUP</span>`; listaHistorial.appendChild(li); });
+  const totalDia = historial.reduce((s, h) => s + h.total, 0); totalHistorialEl.textContent = totalDia.toFixed(2) + ' CUP';
 }
 
-function limpiarHistorial() {
-  if (historial.length === 0) return;
-  if (!confirm('¿Borrar todo el historial de ventas del día?')) return;
-  historial = []; numPedido = 0; renderHistorial(); guardarEstado();
-}
+function limpiarHistorial() { if (historial.length === 0) return; if (!confirm('¿Borrar todo el historial de ventas del día?')) return; historial = []; numPedido = 0; renderHistorial(); guardarEstado(); }
 
 // ============================================================
-// SINCRONIZACIÓN CON GITHUB (Silenciosa y Offline-First)
+// SINCRONIZACIÓN CON GITHUB (Con Proxy para evitar bloqueos)
 // ============================================================
-
 const GITHUB_TOKEN = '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';
 const REPO_USER = 'bnoches656'; const REPO_NAME = 'kiosko'; const ARCHIVO_VENTAS = 'ventas.json';
 const API_BASE = `https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/contents/${ARCHIVO_VENTAS}`;
 
+// Codificadores
 function utf8ToBase64(str) { const bytes = new TextEncoder().encode(str); let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin); }
 function base64ToUtf8(b64) { const bin = atob(b64.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
 
+// Cola local
 const COLA_KEY = 'kiosko_cola_ventas';
 function encolarVenta(v) { const cola = JSON.parse(localStorage.getItem(COLA_KEY) || '[]'); if (!cola.some(item => item.id === v.id)) { cola.push(v); localStorage.setItem(COLA_KEY, JSON.stringify(cola)); } }
+
+// Procesador de cola
 async function procesarCola() {
   const cola = JSON.parse(localStorage.getItem(COLA_KEY) || '[]');
   if (!cola.length) return;
   console.log(`Reintentando subir ${cola.length} ventas pendientes...`);
   const restantes = [];
-  for (const v of cola) {
-    const ok = await enviarVentaAGitHub(v, true);
-    if (!ok) restantes.push(v);
-  }
+  for (const v of cola) { const ok = await enviarVentaAGitHub(v, true); if (!ok) restantes.push(v); }
   localStorage.setItem(COLA_KEY, JSON.stringify(restantes));
 }
 
+// Función principal usando PROXY para evitar bloqueos de API en Cuba
 async function enviarVentaAGitHub(nuevaVenta, silencioso = false) {
   if (!nuevaVenta.id) nuevaVenta.id = `${nuevaVenta.num}-${nuevaVenta.fecha}-${Date.now()}`;
-  
+
   for (let intento = 0; intento < 2; intento++) {
     try {
-      const resGet = await fetch(API_BASE, { headers: { 'Authorization': `token ${GITHUB_TOKEN}`, 'Cache-Control': 'no-cache' } });
-      let ventas = [], sha = null;
+      // 1. Usamos el proxy para leer
+      const proxyRead = `https://api.allorigins.win/raw?url=${encodeURIComponent(API_BASE)}`;
+      const resGet = await fetch(proxyRead, { headers: { 'Authorization': `token ${GITHUB_TOKEN}` } });
       
-      if (resGet.ok) { const data = await resGet.json(); sha = data.sha; try { ventas = JSON.parse(base64ToUtf8(data.content)); } catch { ventas = []; } }
-      else if (resGet.status === 404) { /* Se creará nuevo */ }
-      else if (resGet.status === 401) { if (!silencioso) console.error('Token inválido'); return false; }
-      else throw new Error('GET falló: ' + resGet.status);
+      let ventas = [], sha = null;
+      if (resGet.ok) {
+        const data = await resGet.json();
+        sha = data.sha;
+        try { ventas = JSON.parse(base64ToUtf8(data.content)); } catch { ventas = []; }
+      } else if (resGet.status === 404) {
+        // Archivo no existe
+      } else if (resGet.status === 401) {
+        if (!silencioso) console.error('Token inválido');
+        return false;
+      } else {
+        throw new Error('GET falló: ' + resGet.status);
+      }
 
       if (ventas.some(v => v.id === nuevaVenta.id)) return true;
-
       ventas.unshift(nuevaVenta);
-      const body = { message: `Venta #${nuevaVenta.num} - ${nuevaVenta.total} CUP (${nuevaVenta.mesa})`, content: utf8ToBase64(JSON.stringify(ventas, null, 2)), ...(sha ? { sha } : {}) };
-      
-      const resPut = await fetch(API_BASE, { method: 'PUT', headers: { 'Authorization': `token ${GITHUB_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      
+
+      // 2. Preparamos el PUT
+      const body = {
+        message: `Venta #${nuevaVenta.num} - ${nuevaVenta.total} CUP`,
+        content: utf8ToBase64(JSON.stringify(ventas, null, 2)),
+        ...(sha ? { sha } : {})
+      };
+
+      // 3. Usamos el proxy para escribir (esta es la clave)
+      const proxyWrite = `https://api.allorigins.win/raw?url=${encodeURIComponent(API_BASE)}`;
+      const resPut = await fetch(proxyWrite, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `token ${GITHUB_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
       if (resPut.ok) return true;
       if (resPut.status === 409 || resPut.status === 422) { await new Promise(r => setTimeout(r, 800)); continue; }
       throw new Error('PUT falló: ' + resPut.status);
+
     } catch (e) {
       if (intento === 1) {
         if (!silencioso) encolarVenta(nuevaVenta);
@@ -570,7 +501,6 @@ async function enviarVentaAGitHub(nuevaVenta, silencioso = false) {
   return false;
 }
 
-// Reintentar cola automáticamente cada 30s o al recuperar internet
 setInterval(procesarCola, 30000);
 window.addEventListener('online', procesarCola);
 
