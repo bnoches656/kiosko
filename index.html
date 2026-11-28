@@ -119,7 +119,7 @@
     <h2>📝 Cuenta</h2>
     <div class="mesa-actual" id="mesaActual"><span>🪑</span> Sin mesa seleccionada</div>
     <ul id="listaCuenta"></ul>
-    <div id="mensajeVacio" class="vacio" style="text-align:center; color:#94a3b8; padding:30px 15px; font-style:italic;">🧾 Toca un producto para agregarlo a la cuenta.</div>
+    <div id="mensajeVacio" style="text-align:center; color:#94a3b8; padding:30px 15px; font-style:italic;">🧾 Toca un producto para agregarlo a la cuenta.</div>
     <div class="descuentos">
       <button class="desc-btn" onclick="aplicarDescuento(0)">Sin desc.</button>
       <button class="desc-btn" onclick="aplicarDescuento(5)">-5%</button>
@@ -153,7 +153,7 @@
 </div>
 
 <div class="card historial-card">
-  <h2>📊 Ventas del día <button class="btn-hist-limpiar" onclick="limpiarHistorial()" style="margin-left:auto; background:#e2e8f0; color:#475569; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.8em;">Limpiar historial</button></h2>
+  <h2>📊 Ventas del día <button onclick="limpiarHistorial()" style="margin-left:auto; background:#e2e8f0; color:#475569; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.8em;">Limpiar historial</button></h2>
   <ul id="listaHistorial"></ul>
   <div class="h-total"><span>Total vendido hoy</span><span id="totalHistorial">0.00 CUP</span></div>
 </div>
@@ -198,7 +198,6 @@
 </div>
 
 <script>
-// [Aquí va todo tu array de productos y variables globales, igual que antes]
 const productos = [
   { id: 1,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ', precio: 400 }, { id: 2,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ AMARILLO', precio: 500 }, { id: 3, cat: 'comidas', emoji: '🍗', nombre: 'POLLO FRICASE', precio: 1800 }, { id: 4, cat: 'comidas', emoji: '🥩', nombre: 'BISTEC DE CERDO', precio: 2000 }, { id: 5,  cat: 'comidas',  emoji: '🍗', nombre: 'POLLO ASADO', precio: 1800 }, { id: 6,  cat: 'comidas',  emoji: '🍗', nombre: 'POLLO FRITO', precio: 1800 }, { id: 7,  cat: 'comidas',  emoji: '🔥', nombre: 'POLLO CHIFLADO', precio: 1800 }, { id: 8,  cat: 'comidas',  emoji: '🥩', nombre: 'CHULETAS DE CERDO', precio: 3000 }, { id: 9,  cat: 'comidas',  emoji: '🦐', nombre: 'LANGOSTA', precio: 2500 }, { id: 10,  cat: 'comidas',  emoji: '🍖', nombre: 'ROPA VIEJA DE RES', precio: 1800 }, { id: 11,  cat: 'comidas',  emoji: '🍲', nombre: 'FRICASE DE CARNERO', precio: 3000 }, { id: 12,  cat: 'comidas',  emoji: '🥩', nombre: 'BISTEC', precio: 2000 }, { id: 13,  cat: 'comidas',  emoji: '🥩', nombre: 'LOMO AHUMADO', precio: 2000 }, { id: 14,  cat: 'comidas',  emoji: '🥗', nombre: 'ENSALADA MIXTA', precio: 100 }, { id: 15, cat: 'comidas',  emoji: '🍟', nombre: 'CHICHARRITAS', precio: 350 }, { id: 16, cat: 'comidas',  emoji: '🍟', nombre: 'VIANDAS FRITAS', precio: 350 }, { id: 17, cat: 'comidas',  emoji: '📦', nombre: 'CAJITAS', precio: 150 }, { id: 18, cat: 'comidas',  emoji: '🥡', nombre: 'TERMO PACKS', precio: 200 }, { id: 19, cat: 'comidas',  emoji: '🦑', nombre: 'CALAMAR', precio: 1800 }, { id: 20, cat: 'comidas',  emoji: '🐙', nombre: 'PULPO', precio: 1800 }, { id: 21, cat: 'comidas',  emoji: '🫔', nombre: 'TAMALES', precio: 350 }, { id: 22, cat: 'comidas',  emoji: '🫕', nombre: 'CHICHARRONES', precio: 1000 }, { id: 23, cat: 'comidas',  emoji: '🥩', nombre: 'MASA FRITA', precio: 3000 }, { id: 24, cat: 'comidas',  emoji: '🥩', nombre: 'FRICASE', precio: 3000 }, { id: 25, cat: 'comidas',  emoji: '🥔', nombre: 'YUCA', precio: 500 }, { id: 26, cat: 'comidas',  emoji: '🥘', nombre: 'CALDOZA', precio: 500 }, { id: 27, cat: 'comidas',  emoji: '🍬', nombre: 'JAVAS', precio: 20 },
   { id: 28, cat: 'liquidos', emoji: '🥤', nombre: 'BATIDO DE FRUTABOMBA', precio: 350 }, { id: 29, cat: 'liquidos', emoji: '🍉', nombre: 'JUGO DE MELÓN', precio: 350 }, { id: 30, cat: 'liquidos', emoji: '🍋', nombre: 'LIMONADA', precio: 500 }, { id: 31, cat: 'liquidos', emoji: '🍓', nombre: 'BATIDO DE FRESA', precio: 500 }, { id: 32, cat: 'liquidos', emoji: '🍐', nombre: 'BATIDO DE PERA', precio: 500 }, { id: 33, cat: 'liquidos', emoji: '🥜', nombre: 'BATIDO DE MANI', precio: 500 }, { id: 34, cat: 'liquidos', emoji: '🍑', nombre: 'BATIDO DE MELOCOTÓN', precio: 500 }, { id: 35, cat: 'liquidos', emoji: '🍍', nombre: 'PIÑA COLADA', precio: 1000 },
@@ -234,7 +233,7 @@ function calcularVuelto(total) { const recibido = parseFloat(inputDinero.value) 
 function limpiarCuenta() { if (cuenta.length === 0 && !inputDinero.value) return; if (!confirm('¿Limpiar la cuenta y el dinero recibido?')) return; resetCuenta(); }
 function resetCuenta() { cuenta = []; descuento = 0; inputDinero.value = ''; mesaSeleccionada = null; document.querySelectorAll('.desc-btn').forEach(b => b.classList.remove('activo')); renderCuenta(); actualizarBadges(); actualizarMesasUI(); actualizarPago(); guardarEstado(); }
 
-// ====== COBRAR (Offline-First) ======
+// ====== COBRAR ======
 function cobrar() {
   const total = calcularTotal();
   if (total === 0) { alert('La cuenta está vacía.'); return; }
@@ -249,26 +248,273 @@ function cobrar() {
 
   numPedido++;
   const nuevaVenta = {
-    num: numPedido, fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
-    mesa: mesaSeleccionada, items: cuenta.map(i => `${i.cantidad}x ${i.nombre}`).join(', '),
-    total: total, recibido: recibido, vuelto: diff, estado: 'cobrado'
+    num: numPedido,
+    fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+    mesa: mesaSeleccionada,
+    items: cuenta.map(i => `${i.cantidad}x ${i.nombre}`).join(', '),
+    total: total,
+    recibido: recibido,
+    vuelto: diff,
+    estado: 'cobrado'
   };
   
   historial.unshift(nuevaVenta);
   renderHistorial();
-  resetCuenta();
   
-  // Intentar enviar a GitHub (con manejo de red)
+  // 1. Se resetea la cuenta visualmente (cobra normal)
+  resetCuenta();
+  alert('✅ Cobro registrado. Pedido #' + numPedido);
+
+  // 2. Se envía a GitHub EN SEGUNDO PLANO (sin bloquear)
   enviarVentaAGitHub(nuevaVenta).then(ok => {
     if (ok) {
-      alert('✅ Cobro registrado y SINCRONIZADO con GitHub.');
+      console.log('✅ Sincronizado con GitHub:', nuevaVenta.num);
     } else {
-      alert('✅ Cobro registrado LOCALMENTE.\n\n⚠️ No hay internet o la red falló. La venta se guardó en el teléfono y se subirá automáticamente cuando vuelva la conexión.');
+      console.log('⚠️ Venta en cola local. Se reintentará.');
     }
   });
 }
 
-// ====== SINCRONIZACIÓN GITHUB ======
+// ====== PENDIENTES ======
+function marcarPendiente() {
+  const total = calcularTotal();
+  if (total === 0) { alert('La cuenta está vacía.'); return; }
+  if (!mesaSeleccionada) { alert('Selecciona una mesa antes de marcar pendiente.'); return; }
+
+  const nuevo = {
+    id: Date.now(),
+    fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+    mesa: mesaSeleccionada,
+    items: cuenta.map(i => `${i.cantidad}x ${i.nombre}`).join(', '),
+    itemsDetalle: cuenta.map(i => ({...i})),
+    subtotal: calcularSubtotal(),
+    descuento: descuento,
+    total: total,
+    estado: 'pendiente'
+  };
+  pendientes.unshift(nuevo);
+  renderPendientes();
+  resetCuenta();
+  guardarEstado();
+  alert('⏳ Pedido marcado como PENDIENTE para ' + nuevo.mesa);
+}
+
+function renderPendientes() {
+  listaPendientes.innerHTML = '';
+  contadorPendientes.textContent = pendientes.length;
+  if (pendientes.length === 0) {
+    listaPendientes.innerHTML = '<div class="sin-pendientes">No hay pedidos pendientes.</div>';
+    return;
+  }
+  pendientes.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'pendiente-item';
+    div.onclick = (e) => { if (e.target.classList.contains('p-accion')) return; abrirModalPendiente(p.id); };
+    div.innerHTML = `
+      <div class="p-info">
+        <div class="p-mesa">🪑 ${p.mesa}</div>
+        <div class="p-items">${p.items}</div>
+        <div class="p-hora">⏰ ${p.fecha}</div>
+      </div>
+      <div class="p-monto">${p.total.toFixed(2)}<br><small style="font-size:0.6em; font-weight:600;">CUP</small></div>
+      <button class="p-accion" onclick="abrirModalPendiente(${p.id})">Gestionar</button>
+    `;
+    listaPendientes.appendChild(div);
+  });
+}
+
+function abrirModalPendiente(id) {
+  const p = pendientes.find(x => x.id === id);
+  if (!p) return;
+  pendienteEditandoId = id;
+  modalMesaSub.innerHTML = `🪑 <b>${p.mesa}</b> · ⏰ ${p.fecha}`;
+  let resumen = '';
+  p.itemsDetalle.forEach(i => { resumen += `<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>${i.cantidad}x ${i.emoji} ${i.nombre}</span><b>${(i.precio * i.cantidad).toFixed(2)}</b></div>`; });
+  if (p.descuento > 0) resumen += `<div style="display:flex; justify-content:space-between; margin-top:6px; color:#ea580c;"><span>Descuento ${p.descuento}%</span><b>-${(p.subtotal * p.descuento / 100).toFixed(2)}</b></div>`;
+  modalResumen.innerHTML = resumen;
+  modalTotal.textContent = p.total.toFixed(2) + ' CUP';
+  modalDinero.value = '';
+  actualizarVueltoModal();
+  vistaDetalle.classList.remove('oculto');
+  vistaAgregar.classList.remove('visible');
+  modalPendiente.classList.add('visible');
+}
+
+function actualizarVueltoModal() {
+  const p = pendientes.find(x => x.id === pendienteEditandoId);
+  if (!p) return;
+  const total = p.total;
+  const recibido = parseFloat(modalDinero.value) || 0;
+  const diff = recibido - total;
+  modalMrVuelto.className = 'mr-box'; modalMrEstado.className = 'mr-box';
+  if (recibido === 0) { modalVuelto.textContent = '—'; modalEstado.textContent = '—'; modalMrVuelto.classList.add('mr-exacto'); modalMrEstado.classList.add('mr-exacto'); return; }
+  if (diff > 0.001) { modalVuelto.textContent = diff.toFixed(2) + ' CUP'; modalEstado.textContent = '💵 VUELTO'; modalMrVuelto.classList.add('mr-vuelto'); modalMrEstado.classList.add('mr-vuelto'); }
+  else if (diff < -0.001) { modalVuelto.textContent = Math.abs(diff).toFixed(2) + ' CUP'; modalEstado.textContent = '⚠️ FALTA'; modalMrVuelto.classList.add('mr-falta'); modalMrEstado.classList.add('mr-falta'); }
+  else { modalVuelto.textContent = '0.00 CUP'; modalEstado.textContent = '✅ EXACTO'; modalMrVuelto.classList.add('mr-exacto'); modalMrEstado.classList.add('mr-exacto'); }
+}
+
+function cerrarModal() { modalPendiente.classList.remove('visible'); pendienteEditandoId = null; modalDinero.value = ''; vistaDetalle.classList.remove('oculto'); vistaAgregar.classList.remove('visible'); }
+
+function confirmarPendiente(accion) {
+  if (!pendienteEditandoId) return;
+  const idx = pendientes.findIndex(x => x.id === pendienteEditandoId);
+  if (idx === -1) return;
+  const p = pendientes[idx];
+
+  if (accion === 'cobrado') {
+    const total = p.total;
+    const recibido = parseFloat(modalDinero.value) || 0;
+    const recibidoFinal = recibido === 0 ? total : recibido;
+    const diffFinal = recibidoFinal - total;
+    let msg = `Mesa: ${p.mesa}\nTotal: ${total.toFixed(2)} CUP\nRecibido: ${recibidoFinal.toFixed(2)} CUP\n\n`;
+    if (diffFinal > 0.001) msg += `VUELTO: ${diffFinal.toFixed(2)} CUP`;
+    else if (diffFinal < -0.001) msg += `FALTA: ${Math.abs(diffFinal).toFixed(2)} CUP`;
+    else msg += `PAGO EXACTO ✅`;
+    if (!confirm(msg + '\n\n¿Confirmar cobro?')) return;
+
+    numPedido++;
+    const ventaCobrada = {
+      num: numPedido,
+      fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+      mesa: p.mesa,
+      items: p.items,
+      total: total,
+      recibido: recibidoFinal,
+      vuelto: diffFinal,
+      estado: 'cobrado'
+    };
+    historial.unshift(ventaCobrada);
+    renderHistorial();
+    alert('💰 Pedido de ' + p.mesa + ' COBRADO.\nVuelto: ' + (diffFinal > 0 ? diffFinal.toFixed(2) : '0.00') + ' CUP');
+
+    // Enviar a GitHub
+    enviarVentaAGitHub(ventaCobrada).then(ok => {
+      if (ok) console.log('✅ Pendiente cobrado y sincronizado:', ventaCobrada.num);
+    });
+
+  } else if (accion === 'retirar') {
+    if (!confirm('¿Eliminar este pedido porque NO se realizó?')) return;
+    alert('🚫 Pedido eliminado.');
+  }
+
+  pendientes.splice(idx, 1);
+  renderPendientes();
+  cerrarModal();
+  guardarEstado();
+}
+
+function abrirAgregarProductos() {
+  const p = pendientes.find(x => x.id === pendienteEditandoId);
+  if (!p) return;
+  agregarItems = p.itemsDetalle.map(i => ({...i}));
+  agregarTabActiva = 'comidas';
+  agregarMesaSub.innerHTML = `🪑 <b>${p.mesa}</b> · Pedido actual: <b>${p.total.toFixed(2)} CUP</b>`;
+  document.querySelectorAll('.agregar-tab').forEach(t => { t.className = 'agregar-tab'; if (t.dataset.cat === 'comidas') t.classList.add('activo-comidas'); });
+  renderAgregarBloques(); renderAgregarLista();
+  vistaDetalle.classList.add('oculto'); vistaAgregar.classList.add('visible');
+}
+
+function cambiarTabAgregar(cat) {
+  agregarTabActiva = cat;
+  document.querySelectorAll('.agregar-tab').forEach(t => { t.className = 'agregar-tab'; if (t.dataset.cat === cat) t.classList.add('activo-' + cat); });
+  renderAgregarBloques();
+}
+
+function renderAgregarBloques() {
+  agregarBloques.innerHTML = '';
+  productos.filter(p => p.cat === agregarTabActiva).forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'ag-bloque';
+    const item = agregarItems.find(i => i.id === p.id);
+    if (item) div.classList.add('agregado');
+    div.innerHTML = `<div class="ag-emoji">${p.emoji}</div><div class="ag-nombre">${p.nombre}</div><div class="ag-precio">${p.precio} CUP</div>${item ? `<span class="ag-badge">${item.cantidad}</span>` : ''}`;
+    div.onclick = () => agregarItemAlPedido(p);
+    agregarBloques.appendChild(div);
+  });
+}
+
+function agregarItemAlPedido(p) {
+  const ex = agregarItems.find(i => i.id === p.id);
+  if (ex) ex.cantidad++; else agregarItems.push({ id: p.id, emoji: p.emoji, nombre: p.nombre, precio: p.precio, cantidad: 1 });
+  renderAgregarBloques(); renderAgregarLista();
+}
+
+function cambiarCantidadAgregar(id, delta) {
+  const item = agregarItems.find(i => i.id === id);
+  if (!item) return;
+  item.cantidad += delta;
+  if (item.cantidad <= 0) agregarItems = agregarItems.filter(i => i.id !== id);
+  renderAgregarBloques(); renderAgregarLista();
+}
+
+function renderAgregarLista() {
+  agregarLista.innerHTML = '';
+  if (agregarItems.length === 0) {
+    agregarLista.innerHTML = '<div style="text-align:center; color:#94a3b8; font-style:italic; font-size:0.85em; padding:10px;">Selecciona productos.</div>';
+    agregarTotalEl.textContent = '0.00 CUP';
+    btnConfirmarAgregar.disabled = true;
+    return;
+  }
+  const p = pendientes.find(x => x.id === pendienteEditandoId);
+  const descOriginal = p ? p.descuento : 0;
+  let nuevoSubtotal = agregarItems.reduce((s, i) => s + i.precio * i.cantidad, 0);
+  const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * descOriginal / 100);
+
+  agregarItems.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'al-item';
+    div.innerHTML = `<span class="al-nombre">${item.emoji} ${item.nombre}</span><span class="al-controles"><button class="al-menos" onclick="cambiarCantidadAgregar(${item.id},-1)">−</button><span>${item.cantidad}</span><button class="al-mas" onclick="cambiarCantidadAgregar(${item.id},1)">+</button></span><span class="al-precio">${(item.precio * item.cantidad).toFixed(0)}</span>`;
+    agregarLista.appendChild(div);
+  });
+  agregarTotalEl.textContent = nuevoTotal.toFixed(2) + ' CUP';
+  btnConfirmarAgregar.disabled = false;
+}
+
+function cancelarAgregar() { agregarItems = []; vistaAgregar.classList.remove('visible'); vistaDetalle.classList.remove('oculto'); }
+
+function confirmarAgregar() {
+  if (!pendienteEditandoId) return;
+  const idx = pendientes.findIndex(x => x.id === pendienteEditandoId);
+  if (idx === -1) return;
+  const nuevosItems = agregarItems.filter(i => i.cantidad > 0);
+  if (nuevosItems.length === 0) { alert('No has agregado ningún producto.'); return; }
+  const p = pendientes[idx];
+  const nuevoSubtotal = nuevosItems.reduce((s, i) => s + i.precio * i.cantidad, 0);
+  const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * p.descuento / 100);
+  if (!confirm(`¿Agregar estos productos al pedido de ${p.mesa}?\n\nNuevo total: ${nuevoTotal.toFixed(2)} CUP`)) return;
+  p.itemsDetalle = nuevosItems.map(i => ({...i}));
+  p.items = nuevosItems.map(i => `${i.cantidad}x ${i.nombre}`).join(', ');
+  p.subtotal = nuevoSubtotal; p.total = nuevoTotal;
+  renderPendientes(); guardarEstado(); agregarItems = [];
+  abrirModalPendiente(pendienteEditandoId);
+}
+
+function renderHistorial() {
+  listaHistorial.innerHTML = '';
+  if (historial.length === 0) {
+    listaHistorial.innerHTML = '<li style="justify-content:center; color:#94a3b8; font-style:italic;">No hay ventas registradas hoy.</li>';
+    totalHistorialEl.textContent = '0.00 CUP';
+    return;
+  }
+  historial.forEach(h => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div><b>#${h.num} · ${h.fecha}</b><span style="background:#d1fae5; color:#065f46; padding:1px 7px; border-radius:6px; font-weight:800; margin-left:4px; font-size:0.85em;">Cobrado</span><br><small style="color:#94a3b8;"><span style="color:#ea580c; font-weight:800;">🪑 ${h.mesa}</span> · ${h.items}</small></div><span style="font-weight:800; color:#059669; white-space:nowrap;">${h.total.toFixed(2)} CUP</span>`;
+    listaHistorial.appendChild(li);
+  });
+  const totalDia = historial.reduce((s, h) => s + h.total, 0);
+  totalHistorialEl.textContent = totalDia.toFixed(2) + ' CUP';
+}
+
+function limpiarHistorial() {
+  if (historial.length === 0) return;
+  if (!confirm('¿Borrar todo el historial de ventas del día?')) return;
+  historial = []; numPedido = 0; renderHistorial(); guardarEstado();
+}
+
+// ============================================================
+// SINCRONIZACIÓN CON GITHUB (Silenciosa y Offline-First)
+// ============================================================
+
 const GITHUB_TOKEN = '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';
 const REPO_USER = 'bnoches656'; const REPO_NAME = 'kiosko'; const ARCHIVO_VENTAS = 'ventas.json';
 const API_BASE = `https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/contents/${ARCHIVO_VENTAS}`;
@@ -281,7 +527,7 @@ function encolarVenta(v) { const cola = JSON.parse(localStorage.getItem(COLA_KEY
 async function procesarCola() {
   const cola = JSON.parse(localStorage.getItem(COLA_KEY) || '[]');
   if (!cola.length) return;
-  console.log(`Reintentando subir ${cola.length} ventas...`);
+  console.log(`Reintentando subir ${cola.length} ventas pendientes...`);
   const restantes = [];
   for (const v of cola) {
     const ok = await enviarVentaAGitHub(v, true);
@@ -303,10 +549,10 @@ async function enviarVentaAGitHub(nuevaVenta, silencioso = false) {
       else if (resGet.status === 401) { if (!silencioso) console.error('Token inválido'); return false; }
       else throw new Error('GET falló: ' + resGet.status);
 
-      if (ventas.some(v => v.id === nuevaVenta.id)) return true; // Ya existe
+      if (ventas.some(v => v.id === nuevaVenta.id)) return true;
 
       ventas.unshift(nuevaVenta);
-      const body = { message: `Venta #${nuevaVenta.num} - ${nuevaVenta.total} CUP`, content: utf8ToBase64(JSON.stringify(ventas, null, 2)), ...(sha ? { sha } : {}) };
+      const body = { message: `Venta #${nuevaVenta.num} - ${nuevaVenta.total} CUP (${nuevaVenta.mesa})`, content: utf8ToBase64(JSON.stringify(ventas, null, 2)), ...(sha ? { sha } : {}) };
       
       const resPut = await fetch(API_BASE, { method: 'PUT', headers: { 'Authorization': `token ${GITHUB_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       
@@ -314,7 +560,7 @@ async function enviarVentaAGitHub(nuevaVenta, silencioso = false) {
       if (resPut.status === 409 || resPut.status === 422) { await new Promise(r => setTimeout(r, 800)); continue; }
       throw new Error('PUT falló: ' + resPut.status);
     } catch (e) {
-      if (intento === 1) { // Si falló el 2do intento, encolar
+      if (intento === 1) {
         if (!silencioso) encolarVenta(nuevaVenta);
         return false;
       }
@@ -324,18 +570,15 @@ async function enviarVentaAGitHub(nuevaVenta, silencioso = false) {
   return false;
 }
 
-// Reintentar cola automáticamente
-setInterval(procesarCola, 30000); // Cada 30 segundos
+// Reintentar cola automáticamente cada 30s o al recuperar internet
+setInterval(procesarCola, 30000);
 window.addEventListener('online', procesarCola);
-
-// Funciones pendientes (simplificadas para el ejemplo)
-function marcarPendiente() {} function renderPendientes() {} function abrirModalPendiente() {} function actualizarVueltoModal() {} function cerrarModal() {} function confirmarPendiente() {} function abrirAgregarProductos() {} function cambiarTabAgregar() {} function renderAgregarBloques() {} function agregarItemAlPedido() {} function cambiarCantidadAgregar() {} function renderAgregarLista() {} function cancelarAgregar() {} function confirmarAgregar() {} function renderHistorial() {} function limpiarHistorial() {}
 
 // Inicio
 cargarEstado();
 document.querySelectorAll('.desc-btn').forEach(btn => { btn.classList.remove('activo'); if (btn.textContent.includes(descuento === 0 ? 'Sin' : '-' + descuento)) btn.classList.add('activo'); });
 document.querySelectorAll('.tab').forEach(t => { t.className = 'tab'; if (t.dataset.cat === tabActiva) t.classList.add('activo-' + tabActiva); });
-actualizarMesasUI(); renderBloques(); renderCuenta(); actualizarPago();
+actualizarMesasUI(); renderBloques(); renderCuenta(); actualizarPago(); renderPendientes(); renderHistorial();
 </script>
 </body>
 </html>
