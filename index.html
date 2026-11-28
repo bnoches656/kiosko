@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🧾 Cobro de Pedidos</title>
 <style>
-  /* Tus estilos intactos */
   * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
   html, body { touch-action: manipulation; overflow-anchor: none; scroll-behavior: auto; }
   body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); background-attachment: fixed; min-height: 100vh; margin: 0; padding: 16px 16px 16px 90px; color: #1e293b; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -417,92 +416,41 @@ function renderHistorial() {
 function limpiarHistorial() { if (historial.length === 0) return; if (!confirm('¿Borrar todo el historial de ventas del día?')) return; historial = []; numPedido = 0; renderHistorial(); guardarEstado(); }
 
 // ============================================================
-// SINCRONIZACIÓN CON GITHUB (Con Proxy para evitar bloqueos)
+// SINCRONIZACIÓN CON GITHUB ACTIONS (Bypass de bloqueo)
 // ============================================================
-const GITHUB_TOKEN = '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';
-const REPO_USER = 'bnoches656'; const REPO_NAME = 'kiosko'; const ARCHIVO_VENTAS = 'ventas.json';
-const API_BASE = `https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/contents/${ARCHIVO_VENTAS}`;
+const GITHUB_TOKEN = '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'; // Tu token
+const REPO_USER = 'bnoches656'; 
+const REPO_NAME = 'kiosko';
 
-// Codificadores
-function utf8ToBase64(str) { const bytes = new TextEncoder().encode(str); let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin); }
-function base64ToUtf8(b64) { const bin = atob(b64.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+// Esta función dispara la GitHub Action usando el endpoint de "dispatches"
+async function enviarVentaAGitHub(nuevaVenta) {
+  const url = `https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/dispatches`;
+  
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Authorization': `token ${GITHUB_TOKEN}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        event_type: 'nueva_venta',
+        client_payload: { venta: JSON.stringify(nuevaVenta) }
+      })
+    });
 
-// Cola local
-const COLA_KEY = 'kiosko_cola_ventas';
-function encolarVenta(v) { const cola = JSON.parse(localStorage.getItem(COLA_KEY) || '[]'); if (!cola.some(item => item.id === v.id)) { cola.push(v); localStorage.setItem(COLA_KEY, JSON.stringify(cola)); } }
-
-// Procesador de cola
-async function procesarCola() {
-  const cola = JSON.parse(localStorage.getItem(COLA_KEY) || '[]');
-  if (!cola.length) return;
-  console.log(`Reintentando subir ${cola.length} ventas pendientes...`);
-  const restantes = [];
-  for (const v of cola) { const ok = await enviarVentaAGitHub(v, true); if (!ok) restantes.push(v); }
-  localStorage.setItem(COLA_KEY, JSON.stringify(restantes));
-}
-
-// Función principal usando PROXY para evitar bloqueos de API en Cuba
-async function enviarVentaAGitHub(nuevaVenta, silencioso = false) {
-  if (!nuevaVenta.id) nuevaVenta.id = `${nuevaVenta.num}-${nuevaVenta.fecha}-${Date.now()}`;
-
-  for (let intento = 0; intento < 2; intento++) {
-    try {
-      // 1. Usamos el proxy para leer
-      const proxyRead = `https://api.allorigins.win/raw?url=${encodeURIComponent(API_BASE)}`;
-      const resGet = await fetch(proxyRead, { headers: { 'Authorization': `token ${GITHUB_TOKEN}` } });
-      
-      let ventas = [], sha = null;
-      if (resGet.ok) {
-        const data = await resGet.json();
-        sha = data.sha;
-        try { ventas = JSON.parse(base64ToUtf8(data.content)); } catch { ventas = []; }
-      } else if (resGet.status === 404) {
-        // Archivo no existe
-      } else if (resGet.status === 401) {
-        if (!silencioso) console.error('Token inválido');
-        return false;
-      } else {
-        throw new Error('GET falló: ' + resGet.status);
-      }
-
-      if (ventas.some(v => v.id === nuevaVenta.id)) return true;
-      ventas.unshift(nuevaVenta);
-
-      // 2. Preparamos el PUT
-      const body = {
-        message: `Venta #${nuevaVenta.num} - ${nuevaVenta.total} CUP`,
-        content: utf8ToBase64(JSON.stringify(ventas, null, 2)),
-        ...(sha ? { sha } : {})
-      };
-
-      // 3. Usamos el proxy para escribir (esta es la clave)
-      const proxyWrite = `https://api.allorigins.win/raw?url=${encodeURIComponent(API_BASE)}`;
-      const resPut = await fetch(proxyWrite, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `token ${GITHUB_TOKEN}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(body)
-      });
-
-      if (resPut.ok) return true;
-      if (resPut.status === 409 || resPut.status === 422) { await new Promise(r => setTimeout(r, 800)); continue; }
-      throw new Error('PUT falló: ' + resPut.status);
-
-    } catch (e) {
-      if (intento === 1) {
-        if (!silencioso) encolarVenta(nuevaVenta);
-        return false;
-      }
-      await new Promise(r => setTimeout(r, 1000));
+    if (res.ok) {
+      console.log('✅ Venta enviada a GitHub Actions. El bot escribirá en ventas.json.');
+      return true;
+    } else {
+      console.warn('⚠️ Error al disparar Action:', res.status);
+      return false;
     }
+  } catch (e) {
+    console.error('❌ Error de red (bloqueo de ETECSA):', e);
+    return false;
   }
-  return false;
 }
-
-setInterval(procesarCola, 30000);
-window.addEventListener('online', procesarCola);
 
 // Inicio
 cargarEstado();
