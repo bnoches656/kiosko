@@ -1,0 +1,28 @@
+name: Guardar Venta
+on:
+  repository_dispatch:
+    types: [nueva_venta]
+
+jobs:
+  guardar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Guardar en ventas.json
+        run: |
+          echo '${{ github.event.client_payload.venta }}' > temp.json
+          node -e "
+            const fs = require('fs');
+            let ventas = [];
+            try { ventas = JSON.parse(fs.readFileSync('ventas.json')); } catch(e) {}
+            const nueva = JSON.parse(fs.readFileSync('temp.json'));
+            ventas.unshift(nueva);
+            fs.writeFileSync('ventas.json', JSON.stringify(ventas, null, 2));
+          "
+      - name: Commit y Push
+        run: |
+          git config user.name "Kiosko Bot"
+          git config user.email "bot@kiosko.com"
+          git add ventas.json
+          git commit -m "Nueva venta"
+          git push
