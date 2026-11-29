@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🧾 Cobro de Pedidos</title>
 <style>
-  /* ... (mantén los estilos originales del index.html que ya tenías) ... */
   * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
   html, body { touch-action: manipulation; overflow-anchor: none; scroll-behavior: auto; }
   body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); background-attachment: fixed; min-height: 100vh; margin: 0; padding: 16px 16px 16px 90px; color: #1e293b; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -90,30 +89,16 @@
   input, select, textarea, button { font-size: 16px; }
 
   /* BARRA DE ACTUALIZACIÓN */
-  #update-banner {
-    position: fixed; top: 0; left: 0; right: 0; background: #0f172a; color: white;
-    padding: 12px 20px; display: none; align-items: center; justify-content: space-between;
-    z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.2); font-family: sans-serif;
-  }
+  #update-banner { position: fixed; top: 0; left: 0; right: 0; background: #0f172a; color: white; padding: 12px 20px; display: none; align-items: center; justify-content: space-between; z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.2); font-family: sans-serif; }
   #update-banner.visible { display: flex; }
   #update-banner .info { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 0.9em; }
   #update-banner .info span { background: #f59e0b; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.8em; }
-  #update-banner button {
-    background: #10b981; color: white; border: none; padding: 8px 16px; border-radius: 6px;
-    font-weight: 700; cursor: pointer; font-size: 0.85em;
-  }
-  #update-progress-container {
-    position: fixed; inset: 0; background: rgba(15,23,42,0.95); z-index: 10000;
-    display: none; flex-direction: column; align-items: center; justify-content: center; color: white; font-family: sans-serif;
-  }
+  #update-banner button { background: #10b981; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.85em; }
+  #update-progress-container { position: fixed; inset: 0; background: rgba(15,23,42,0.95); z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; color: white; font-family: sans-serif; }
   #update-progress-container.visible { display: flex; }
   #update-progress-container h2 { margin-bottom: 20px; font-size: 1.5em; font-weight: 700; }
-  #update-progress-bar {
-    width: 80%; max-width: 400px; height: 12px; background: #334155; border-radius: 6px; overflow: hidden; margin-bottom: 10px;
-  }
-  #update-progress-fill {
-    height: 100%; width: 0%; background: #10b981; border-radius: 6px; transition: width 0.2s;
-  }
+  #update-progress-bar { width: 80%; max-width: 400px; height: 12px; background: #334155; border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+  #update-progress-fill { height: 100%; width: 0%; background: #10b981; border-radius: 6px; transition: width 0.2s; }
   #update-percent { font-size: 1.2em; font-weight: 800; color: #10b981; }
 </style>
 </head>
@@ -130,7 +115,6 @@
   <div id="update-percent">0%</div>
 </div>
 
-<!-- ... (resto del HTML de la app, igual que antes) ... -->
 <div class="widget-mesas">
   <div class="titulo-w">Mesas</div>
   <button class="mesa-btn" data-mesa="Mesa 1" onclick="seleccionarMesa('Mesa 1')"><span class="mesa-icon">🪑</span>Mesa 1</button>
@@ -139,7 +123,9 @@
   <button class="mesa-btn" data-mesa="Mesa 4" onclick="seleccionarMesa('Mesa 4')"><span class="mesa-icon">🪑</span>Mesa 4</button>
   <button class="mesa-btn" data-mesa="Mesa 5" onclick="seleccionarMesa('Mesa 5')"><span class="mesa-icon">🪑</span>Mesa 5</button>
 </div>
+
 <h1>🧾 Cobro de Pedidos</h1>
+
 <div class="contenedor">
   <div class="card">
     <h2>🛒 Productos</h2>
@@ -151,6 +137,7 @@
     </div>
     <div class="bloques" id="bloquesProductos"></div>
   </div>
+
   <div class="card">
     <h2>📝 Cuenta</h2>
     <div class="mesa-actual" id="mesaActual"><span>🪑</span> Sin mesa seleccionada</div>
@@ -182,15 +169,18 @@
     </div>
   </div>
 </div>
+
 <div class="card pendientes-card">
   <h2>⏳ Pedidos Pendientes <span id="contadorPendientes" style="background:#f59e0b; color:#fff; padding:2px 10px; border-radius:10px; font-size:0.8em;">0</span></h2>
   <div class="pendientes-lista" id="listaPendientes"><div class="sin-pendientes">No hay pedidos pendientes.</div></div>
 </div>
+
 <div class="card historial-card">
   <h2>📊 Ventas del día <button onclick="limpiarHistorial()" style="margin-left:auto; background:#e2e8f0; color:#475569; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.8em;">Limpiar historial</button></h2>
   <ul id="listaHistorial"></ul>
   <div class="h-total"><span>Total vendido hoy</span><span id="totalHistorial">0.00 CUP</span></div>
 </div>
+
 <div class="modal-overlay" id="modalPendiente">
   <div class="modal-box" tabindex="-1">
     <div id="vistaDetalle">
@@ -232,48 +222,86 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.0/dist/mqtt.min.js"></script>
 <script>
-// ====== CONFIGURACIÓN DE MQTT ======
-const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
-const MQTT_TOPIC_VENTAS = 'kiosko/bnoches656/ventas';
-const MQTT_TOPIC_MENU = 'kiosko/bnoches656/menu';
-
-// ====== PRODUCTOS (Se cargan desde localStorage o por defecto) ======
+// ====== VARIABLES GLOBALES ======
 let productos = [];
 let versionMenu = '1.0';
+let cuenta = [], tabActiva = 'comidas', descuento = 0, historial = [], pendientes = [], numPedido = 0, mesaSeleccionada = null, pendienteEditandoId = null;
+let agregarTabActiva = 'comidas', agregarItems = [];
 
+const contenedorBloques = document.getElementById('bloquesProductos'); const listaCuenta = document.getElementById('listaCuenta'); const mensajeVacio = document.getElementById('mensajeVacio'); const mesaActualEl = document.getElementById('mesaActual'); const inputDinero = document.getElementById('dineroRecibido'); const totalCobrarEl = document.getElementById('totalCobrar'); const textoDescuento = document.getElementById('textoDescuento'); const resultadoPago = document.getElementById('resultadoPago'); const estadoPago = document.getElementById('estadoPago'); const boxExacto = document.getElementById('boxExacto'); const boxEstado = document.getElementById('boxEstado'); const listaHistorial = document.getElementById('listaHistorial'); const totalHistorialEl = document.getElementById('totalHistorial'); const listaPendientes = document.getElementById('listaPendientes'); const contadorPendientes = document.getElementById('contadorPendientes'); const modalPendiente = document.getElementById('modalPendiente'); const modalResumen = document.getElementById('modalResumen'); const modalTotal = document.getElementById('modalTotal'); const modalMesaSub = document.getElementById('modalMesaSub'); const modalDinero = document.getElementById('modalDinero'); const modalVuelto = document.getElementById('modalVuelto'); const modalEstado = document.getElementById('modalEstado'); const modalMrVuelto = document.getElementById('modalMrVuelto'); const modalMrEstado = document.getElementById('modalMrEstado'); const vistaDetalle = document.getElementById('vistaDetalle'); const vistaAgregar = document.getElementById('vistaAgregar'); const agregarMesaSub = document.getElementById('agregarMesaSub'); const agregarBloques = document.getElementById('agregarBloques'); const agregarLista = document.getElementById('agregarLista'); const agregarTotalEl = document.getElementById('agregarTotal'); const btnConfirmarAgregar = document.getElementById('btnConfirmarAgregar');
+
+// ====== CARGA DEL MENÚ (CON CORRECCIÓN) ======
 function cargarMenuDesdeStorage() {
   const raw = localStorage.getItem('kiosko_menu');
+  let data = null;
+  
   if (raw) {
-    try {
-      const data = JSON.parse(raw);
-      productos = data.productos || [];
-      versionMenu = data.version || '1.0';
-    } catch (e) { console.warn('Error cargando menú', e); }
+    try { data = JSON.parse(raw); } catch (e) { data = null; }
   }
   
-  // Si no hay menú en storage, usar los productos por defecto
-  if (productos.length === 0) {
-    productos = [
-      { id: 1,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ', precio: 400 },
-      { id: 3, cat: 'comidas', emoji: '🍗', nombre: 'POLLO FRICASE', precio: 1800 },
-      { id: 28, cat: 'liquidos', emoji: '🥤', nombre: 'BATIDO DE FRUTABOMBA', precio: 350 },
-      { id: 36, cat: 'panes', emoji: '🥪', nombre: 'SÁNDWICH JAMÓN/QUESO', precio: 1000 }
-    ];
+  // Si no hay datos guardados, creamos el menú por defecto con todos los productos
+  if (!data || !data.productos || data.productos.length === 0) {
+    data = {
+      version: '1.0',
+      productos: [
+        { id: 1,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ', precio: 400 },
+        { id: 2,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ AMARILLO', precio: 500 },
+        { id: 3,  cat: 'comidas',  emoji: '🍗', nombre: 'POLLO FRICASE', precio: 1800 },
+        { id: 4,  cat: 'comidas',  emoji: '🥩', nombre: 'BISTEC DE CERDO', precio: 2000 },
+        { id: 5,  cat: 'comidas',  emoji: '🍗', nombre: 'POLLO ASADO', precio: 1800 },
+        { id: 6,  cat: 'comidas',  emoji: '🍗', nombre: 'POLLO FRITO', precio: 1800 },
+        { id: 7,  cat: 'comidas',  emoji: '🔥', nombre: 'POLLO CHIFLADO', precio: 1800 },
+        { id: 8,  cat: 'comidas',  emoji: '🥩', nombre: 'CHULETAS DE CERDO', precio: 3000 },
+        { id: 9,  cat: 'comidas',  emoji: '🦐', nombre: 'LANGOSTA', precio: 2500 },
+        { id: 10, cat: 'comidas',  emoji: '🍖', nombre: 'ROPA VIEJA DE RES', precio: 1800 },
+        { id: 11, cat: 'comidas',  emoji: '🍲', nombre: 'FRICASE DE CARNERO', precio: 3000 },
+        { id: 12, cat: 'comidas',  emoji: '🥩', nombre: 'BISTEC', precio: 2000 },
+        { id: 13, cat: 'comidas',  emoji: '🥩', nombre: 'LOMO AHUMADO', precio: 2000 },
+        { id: 14, cat: 'comidas',  emoji: '🥗', nombre: 'ENSALADA MIXTA', precio: 100 },
+        { id: 15, cat: 'comidas',  emoji: '🍟', nombre: 'CHICHARRITAS', precio: 350 },
+        { id: 16, cat: 'comidas',  emoji: '🍟', nombre: 'VIANDAS FRITAS', precio: 350 },
+        { id: 17, cat: 'comidas',  emoji: '📦', nombre: 'CAJITAS', precio: 150 },
+        { id: 18, cat: 'comidas',  emoji: '🥡', nombre: 'TERMO PACKS', precio: 200 },
+        { id: 19, cat: 'comidas',  emoji: '🦑', nombre: 'CALAMAR', precio: 1800 },
+        { id: 20, cat: 'comidas',  emoji: '🐙', nombre: 'PULPO', precio: 1800 },
+        { id: 21, cat: 'comidas',  emoji: '🫔', nombre: 'TAMALES', precio: 350 },
+        { id: 22, cat: 'comidas',  emoji: '🫕', nombre: 'CHICHARRONES', precio: 1000 },
+        { id: 23, cat: 'comidas',  emoji: '🥩', nombre: 'MASA FRITA', precio: 3000 },
+        { id: 24, cat: 'comidas',  emoji: '🥩', nombre: 'FRICASE', precio: 3000 },
+        { id: 25, cat: 'comidas',  emoji: '🥔', nombre: 'YUCA', precio: 500 },
+        { id: 26, cat: 'comidas',  emoji: '🥘', nombre: 'CALDOZA', precio: 500 },
+        { id: 27, cat: 'comidas',  emoji: '🍬', nombre: 'JAVAS', precio: 20 },
+        { id: 28, cat: 'liquidos', emoji: '🥤', nombre: 'BATIDO DE FRUTABOMBA', precio: 350 },
+        { id: 29, cat: 'liquidos', emoji: '🍉', nombre: 'JUGO DE MELÓN', precio: 350 },
+        { id: 30, cat: 'liquidos', emoji: '🍋', nombre: 'LIMONADA', precio: 500 },
+        { id: 31, cat: 'liquidos', emoji: '🍓', nombre: 'BATIDO DE FRESA', precio: 500 },
+        { id: 32, cat: 'liquidos', emoji: '🍐', nombre: 'BATIDO DE PERA', precio: 500 },
+        { id: 33, cat: 'liquidos', emoji: '🥜', nombre: 'BATIDO DE MANI', precio: 500 },
+        { id: 34, cat: 'liquidos', emoji: '🍑', nombre: 'BATIDO DE MELOCOTÓN', precio: 500 },
+        { id: 35, cat: 'liquidos', emoji: '🍍', nombre: 'PIÑA COLADA', precio: 1000 },
+        { id: 36, cat: 'panes',    emoji: '🥪', nombre: 'SÁNDWICH JAMÓN/QUESO', precio: 1000 },
+        { id: 37, cat: 'panes',    emoji: '🥖', nombre: 'PAN CON BISTEC', precio: 1000 },
+        { id: 38, cat: 'panes',    emoji: '🍔', nombre: 'PAN CON HAMBURGUESA', precio: 500 },
+        { id: 39, cat: 'picaderas', emoji: '🍟', nombre: 'PICADERA LA MORENITA', precio: 1500 },
+        { id: 40, cat: 'picaderas', emoji: '🌮', nombre: 'FAJITAS DE POLLO', precio: 2000 },
+        { id: 41, cat: 'picaderas', emoji: '🍢', nombre: 'TOSTONES RELLENOS', precio: 500 },
+        { id: 42, cat: 'picaderas',  emoji: '🍡', nombre: 'BRUCHETAS( PAN 🍞 )', precio: 500 },
+        { id: 43, cat: 'picaderas',  emoji: '🍡', nombre: 'BROCHETAS', precio: 1000 },
+      ]
+    };
+    localStorage.setItem('kiosko_menu', JSON.stringify(data));
   }
   
-  // Actualizar la UI con los productos cargados
+  productos = data.productos;
+  versionMenu = data.version;
+  
   renderBloques();
   actualizarBadges();
   actualizarPago();
 }
 cargarMenuDesdeStorage();
 
-// ====== RESTO DE LA LÓGICA DE LA APP (igual que antes) ======
-let cuenta = [], tabActiva = 'comidas', descuento = 0, historial = [], pendientes = [], numPedido = 0, mesaSeleccionada = null, pendienteEditandoId = null;
-let agregarTabActiva = 'comidas', agregarItems = [];
-
-const contenedorBloques = document.getElementById('bloquesProductos'); const listaCuenta = document.getElementById('listaCuenta'); const mensajeVacio = document.getElementById('mensajeVacio'); const mesaActualEl = document.getElementById('mesaActual'); const inputDinero = document.getElementById('dineroRecibido'); const totalCobrarEl = document.getElementById('totalCobrar'); const textoDescuento = document.getElementById('textoDescuento'); const resultadoPago = document.getElementById('resultadoPago'); const estadoPago = document.getElementById('estadoPago'); const boxExacto = document.getElementById('boxExacto'); const boxEstado = document.getElementById('boxEstado'); const listaHistorial = document.getElementById('listaHistorial'); const totalHistorialEl = document.getElementById('totalHistorial'); const listaPendientes = document.getElementById('listaPendientes'); const contadorPendientes = document.getElementById('contadorPendientes'); const modalPendiente = document.getElementById('modalPendiente'); const modalResumen = document.getElementById('modalResumen'); const modalTotal = document.getElementById('modalTotal'); const modalMesaSub = document.getElementById('modalMesaSub'); const modalDinero = document.getElementById('modalDinero'); const modalVuelto = document.getElementById('modalVuelto'); const modalEstado = document.getElementById('modalEstado'); const modalMrVuelto = document.getElementById('modalMrVuelto'); const modalMrEstado = document.getElementById('modalMrEstado'); const vistaDetalle = document.getElementById('vistaDetalle'); const vistaAgregar = document.getElementById('vistaAgregar'); const agregarMesaSub = document.getElementById('agregarMesaSub'); const agregarBloques = document.getElementById('agregarBloques'); const agregarLista = document.getElementById('agregarLista'); const agregarTotalEl = document.getElementById('agregarTotal'); const btnConfirmarAgregar = document.getElementById('btnConfirmarAgregar');
-
+// ====== LÓGICA DE LA APP ======
 const STORAGE_KEY = 'cobroPedidos_v6';
 function guardarEstado() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ cuenta, descuento, dineroRecibido: inputDinero.value, historial, pendientes, numPedido, tabActiva, mesaSeleccionada })); } catch (e) {} }
 function cargarEstado() { try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return; const data = JSON.parse(raw); if (Array.isArray(data.cuenta)) cuenta = data.cuenta; if (typeof data.descuento === 'number') descuento = data.descuento; if (data.dineroRecibido) inputDinero.value = data.dineroRecibido; if (Array.isArray(data.historial)) historial = data.historial; if (Array.isArray(data.pendientes)) pendientes = data.pendientes; if (data.numPedido) numPedido = data.numPedido; if (data.tabActiva) tabActiva = data.tabActiva; if (data.mesaSeleccionada) mesaSeleccionada = data.mesaSeleccionada; } catch (e) {} }
@@ -342,6 +370,10 @@ function limpiarHistorial() { if (historial.length === 0) return; if (!confirm('
 // ============================================================
 // SINCRONIZACIÓN MQTT + ACTUALIZACIÓN DE MENÚ
 // ============================================================
+const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const MQTT_TOPIC_VENTAS = 'kiosko/bnoches656/ventas';
+const MQTT_TOPIC_MENU = 'kiosko/bnoches656/menu';
+
 let mqttClient = null;
 let versionLocal = versionMenu;
 let menuPendiente = null;
@@ -387,41 +419,29 @@ function mostrarBannerActualizacion(nuevaVersion) {
 
 function iniciarActualizacion() {
   if (!menuPendiente) return;
-  
   const container = document.getElementById('update-progress-container');
   const fill = document.getElementById('update-progress-fill');
   const percentText = document.getElementById('update-percent');
-  
   if (!container || !fill || !percentText) return;
-  
   container.classList.add('visible');
   let progress = 0;
-  
   const interval = setInterval(() => {
-    progress += Math.random() * 15 + 5; // Simula descarga
+    progress += Math.random() * 15 + 5;
     if (progress > 100) progress = 100;
-    
     fill.style.width = progress + '%';
     percentText.textContent = Math.floor(progress) + '%';
-    
     if (progress >= 100) {
       clearInterval(interval);
-      
-      // Guardar menú en localStorage
       localStorage.setItem('kiosko_menu', JSON.stringify(menuPendiente));
       versionLocal = menuPendiente.version;
-      
       setTimeout(() => {
         percentText.textContent = '¡Listo! Reiniciando...';
-        setTimeout(() => {
-          location.reload(); // Reinicia la app con los nuevos datos
-        }, 1000);
+        setTimeout(() => { location.reload(); }, 1000);
       }, 500);
     }
   }, 200);
 }
 
-// ====== VENTAS MQTT ======
 function enviarVentaMQTT(venta) {
   if (!mqttClient || !mqttClient.connected) {
     console.warn('⚠️ Sin conexión MQTT. Venta guardada en cola.');
