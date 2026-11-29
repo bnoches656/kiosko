@@ -169,7 +169,7 @@ const MQTT_TOPIC_MENU = 'kiosko/bnoches656/menu';
 
 let mqttClient = null;
 let ventas = [];
-let menuEdit = { version: '1.0', secciones: {} }; // Nueva estructura: secciones
+let menuEdit = { version: '1.0', secciones: {} };
 
 // --- LOGIN ---
 function intentarLogin() {
@@ -230,7 +230,16 @@ function renderStats() {
   const total = ventas.reduce((s,v)=>s+v.total,0);
   const numVentas = ventas.length;
   const ticketProm = numVentas ? (total/numVentas).toFixed(2) : '0.00';
-  const totalProductos = ventas.reduce((s,v)=> s + (v.items ? v.items.split(', ').reduce((a,i)=> a + (parseInt(i)||0),0) : 0), 0);
+  // CORRECCIÓN: Calcular productos vendidos correctamente
+  const totalProductos = ventas.reduce((s,v)=> {
+    if (!v.items) return s;
+    // El formato es "3x ARROZ, 2x POLLO"
+    return s + v.items.split(', ').reduce((acc, itemStr) => {
+        const match = itemStr.match(/^(\d+)x\s/);
+        return acc + (match ? parseInt(match[1]) : 0);
+    }, 0);
+  }, 0);
+
   document.getElementById('statsGrid').innerHTML = `
     <div class="stat-card total"><span class="icon">💰</span><div class="label">Total Vendido</div><div class="value">${total.toFixed(2)} <span style="font-size:0.5em; font-weight:600; opacity:0.7;">CUP</span></div><div class="sub">Ingresos totales del día</div></div>
     <div class="stat-card"><span class="icon">🧾</span><div class="label">Pedidos Realizados</div><div class="value">${numVentas}</div><div class="sub">Ventas completadas</div></div>
@@ -241,26 +250,83 @@ function renderStats() {
 
 function renderTop() {
   const porProd = {};
+  
+  // 1. Crear un mapa de precios y nombres actuales desde el menú local
+  const mapaProductos = {};
+  if (menuEdit && menuEdit.secciones) {
+    Object.values(menuEdit.secciones).flat().forEach(p => {
+      // Usamos el nombre normalizado como clave
+      mapaProductos[p.nombre.trim().toUpperCase()] = p.precio;
+    });
+  }
+
+  // 2. Procesar las ventas
   ventas.forEach(v => {
     if (!v.items) return;
     v.items.split(', ').forEach(itemStr => {
+      // El formato es "3x ARROZ"
       const m = itemStr.match(/^(\d+)x\s+(.+)$/);
       if (m) {
-        const cant = parseInt(m[1]); const nombre = m[2];
-        if (!porProd[nombre]) porProd[nombre] = { cantidad: 0, ingresos: 0 };
-        porProd[nombre].cantidad += cant;
+        const cant = parseInt(m[1]); 
+        const nombreOriginal = m[2].trim();
+        const nombreKey = nombreOriginal.toUpperCase();
+        
+        if (!porProd[nombreKey]) {
+          porProd[nombreKey] = { nombre: nombreOriginal, cantidad: 0, ingresos: 0 };
+        }
+        
+        porProd[nombreKey].cantidad += cant;
+        
+        // CALCULAR INGRESOS: Buscar el precio en el mapa actual
+        let precioUnitario = mapaProductos[nombreKey];
+        
+        // Si no está en el mapa actual (producto renombrado/eliminado), intentamos deducirlo
+        if (precioUnitario === undefined) {
+            // Buscar coincidencia parcial
+            const keyParcial = Object.keys(mapaProductos).find(k => k.includes(nombreKey) || nombreKey.includes(k));
+            if (keyParcial) {
+                precioUnitario = mapaProductos[keyParcial];
+            } else {
+                // Lógica de respaldo: calcular un promedio desde el total de la venta
+                const totalItemsVenta = v.items.split(', ').reduce((a,i)=> a + (parseInt(i)||0),0);
+                if(totalItemsVenta > 0) precioUnitario = v.total / totalItemsVenta;
+            }
+        }
+        
+        // Sumar ingresos
+        if (precioUnitario) {
+            porProd[nombreKey].ingresos += (cant * precioUnitario);
+        }
       }
     });
   });
-  const arr = Object.entries(porProd).map(([nombre, info]) => ({ nombre, ...info }));
+
+  const arr = Object.values(porProd);
   arr.sort((a,b) => b.cantidad - a.cantidad);
-  const tbody = document.getElementById('tablaTop'); const vacio = document.getElementById('topVacio');
-  if (arr.length === 0) { tbody.innerHTML = ''; vacio.style.display = 'block'; return; }
+  
+  const tbody = document.getElementById('tablaTop'); 
+  const vacio = document.getElementById('topVacio');
+  
+  if (arr.length === 0) { 
+    tbody.innerHTML = ''; 
+    vacio.style.display = 'block'; 
+    return; 
+  }
+  
   vacio.style.display = 'none';
   const max = arr[0].cantidad || 1;
+  
   tbody.innerHTML = arr.slice(0, 10).map((p, i) => {
     let rankClass = i === 0 ? 'top-1' : i === 1 ? 'top-2' : i === 2 ? 'top-3' : '';
-    return `<tr><td><span class="rank ${rankClass}">${i+1}</span></td><td><div style="font-weight:600; color:#0f172a; margin-bottom:4px;">${p.nombre}</div><div class="progress-bar"><div style="width:${(p.cantidad/max)*100}%"></div></div></td><td style="text-align:center;"><span class="badge">${p.cantidad} uds</span></td><td style="text-align:right; font-weight:700; color:#059669;">${(p.ingresos||0).toFixed(2)} CUP</td></tr>`;
+    return `<tr>
+        <td><span class="rank ${rankClass}">${i+1}</span></td>
+        <td>
+            <div style="font-weight:600; color:#0f172a; margin-bottom:4px;">${p.nombre}</div>
+            <div class="progress-bar"><div style="width:${(p.cantidad/max)*100}%"></div></div>
+        </td>
+        <td style="text-align:center;"><span class="badge">${p.cantidad} uds</span></td>
+        <td style="text-align:right; font-weight:700; color:#059669;">${p.ingresos.toFixed(2)} CUP</td>
+    </tr>`;
   }).join('');
 }
 
@@ -277,7 +343,6 @@ function cargarMenuLocal() {
   const raw = localStorage.getItem('kiosko_menu');
   if (raw) {
     const data = JSON.parse(raw);
-    // Si el menú guardado no tiene secciones, lo convertimos al nuevo formato
     if (!data.secciones) {
       const secciones = {};
       data.productos.forEach(p => {
@@ -289,7 +354,6 @@ function cargarMenuLocal() {
       menuEdit = data;
     }
   } else {
-    // Si no hay nada, cargar los 43 productos por defecto
     cargarMenuPorDefecto();
   }
   
@@ -408,7 +472,6 @@ function renombrarSeccion(viejoNombre, nuevoNombre) {
     toast('❌ Ya existe una sección con ese nombre', '');
     return;
   }
-  // Mover los productos
   menuEdit.secciones[nuevoNombre] = menuEdit.secciones[viejoNombre];
   delete menuEdit.secciones[viejoNombre];
   renderEditMenu();
@@ -445,11 +508,9 @@ function guardarMenu() {
   
   menuEdit.version = nuevaVersion;
   
-  // Guardar en local del admin
   localStorage.setItem('kiosko_menu', JSON.stringify(menuEdit));
   document.getElementById('versionActual').textContent = 'Versión: ' + nuevaVersion;
   
-  // Enviar por MQTT a la app de cobro
   if (mqttClient && mqttClient.connected) {
     mqttClient.publish(MQTT_TOPIC_MENU, JSON.stringify(menuEdit), { qos: 1 }, (err) => {
       if (err) {
