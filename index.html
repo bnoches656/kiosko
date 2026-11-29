@@ -196,6 +196,7 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.0/dist/mqtt.min.js"></script>
 <script>
 const productos = [
   { id: 1,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ', precio: 400 }, { id: 2,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ AMARILLO', precio: 500 }, { id: 3, cat: 'comidas', emoji: '🍗', nombre: 'POLLO FRICASE', precio: 1800 }, { id: 4, cat: 'comidas', emoji: '🥩', nombre: 'BISTEC DE CERDO', precio: 2000 }, { id: 5,  cat: 'comidas',  emoji: '🍗', nombre: 'POLLO ASADO', precio: 1800 }, { id: 6,  cat: 'comidas',  emoji: '🍗', nombre: 'POLLO FRITO', precio: 1800 }, { id: 7,  cat: 'comidas',  emoji: '🔥', nombre: 'POLLO CHIFLADO', precio: 1800 }, { id: 8,  cat: 'comidas',  emoji: '🥩', nombre: 'CHULETAS DE CERDO', precio: 3000 }, { id: 9,  cat: 'comidas',  emoji: '🦐', nombre: 'LANGOSTA', precio: 2500 }, { id: 10,  cat: 'comidas',  emoji: '🍖', nombre: 'ROPA VIEJA DE RES', precio: 1800 }, { id: 11,  cat: 'comidas',  emoji: '🍲', nombre: 'FRICASE DE CARNERO', precio: 3000 }, { id: 12,  cat: 'comidas',  emoji: '🥩', nombre: 'BISTEC', precio: 2000 }, { id: 13,  cat: 'comidas',  emoji: '🥩', nombre: 'LOMO AHUMADO', precio: 2000 }, { id: 14,  cat: 'comidas',  emoji: '🥗', nombre: 'ENSALADA MIXTA', precio: 100 }, { id: 15, cat: 'comidas',  emoji: '🍟', nombre: 'CHICHARRITAS', precio: 350 }, { id: 16, cat: 'comidas',  emoji: '🍟', nombre: 'VIANDAS FRITAS', precio: 350 }, { id: 17, cat: 'comidas',  emoji: '📦', nombre: 'CAJITAS', precio: 150 }, { id: 18, cat: 'comidas',  emoji: '🥡', nombre: 'TERMO PACKS', precio: 200 }, { id: 19, cat: 'comidas',  emoji: '🦑', nombre: 'CALAMAR', precio: 1800 }, { id: 20, cat: 'comidas',  emoji: '🐙', nombre: 'PULPO', precio: 1800 }, { id: 21, cat: 'comidas',  emoji: '🫔', nombre: 'TAMALES', precio: 350 }, { id: 22, cat: 'comidas',  emoji: '🫕', nombre: 'CHICHARRONES', precio: 1000 }, { id: 23, cat: 'comidas',  emoji: '🥩', nombre: 'MASA FRITA', precio: 3000 }, { id: 24, cat: 'comidas',  emoji: '🥩', nombre: 'FRICASE', precio: 3000 }, { id: 25, cat: 'comidas',  emoji: '🥔', nombre: 'YUCA', precio: 500 }, { id: 26, cat: 'comidas',  emoji: '🥘', nombre: 'CALDOZA', precio: 500 }, { id: 27, cat: 'comidas',  emoji: '🍬', nombre: 'JAVAS', precio: 20 },
@@ -262,9 +263,7 @@ function cobrar() {
   resetCuenta();
   alert('✅ Cobro registrado. Pedido #' + numPedido);
 
-  enviarVentaAGitHub(nuevaVenta).then(ok => {
-    if (ok) console.log('✅ Sincronizado con GitHub:', nuevaVenta.num);
-  });
+  enviarVentaMQTT(nuevaVenta);
 }
 
 // ====== PENDIENTES ======
@@ -359,7 +358,7 @@ function confirmarPendiente(accion) {
     renderHistorial();
     alert('💰 Pedido de ' + p.mesa + ' COBRADO.\nVuelto: ' + (diffFinal > 0 ? diffFinal.toFixed(2) : '0.00') + ' CUP');
 
-    enviarVentaAGitHub(ventaCobrada).then(ok => { if (ok) console.log('✅ Pendiente cobrado y sincronizado:', ventaCobrada.num); });
+    enviarVentaMQTT(ventaCobrada);
   } else if (accion === 'retirar') {
     if (!confirm('¿Eliminar este pedido porque NO se realizó?')) return;
     alert('🚫 Pedido eliminado.');
@@ -416,44 +415,64 @@ function renderHistorial() {
 function limpiarHistorial() { if (historial.length === 0) return; if (!confirm('¿Borrar todo el historial de ventas del día?')) return; historial = []; numPedido = 0; renderHistorial(); guardarEstado(); }
 
 // ============================================================
-// SINCRONIZACIÓN CON GITHUB ACTIONS (Bypass de bloqueo)
+// SINCRONIZACIÓN CON MQTT (La solución definitiva para Cuba)
 // ============================================================
-const GITHUB_TOKEN = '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'; // Tu token
-const REPO_USER = 'bnoches656'; 
-const REPO_NAME = 'kiosko';
+const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const MQTT_TOPIC = 'kiosko/bnoches656/ventas';
+let mqttClient = null;
 
-// Esta función dispara la GitHub Action usando el endpoint de "dispatches"
-async function enviarVentaAGitHub(nuevaVenta) {
-  const url = `https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/dispatches`;
-  
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Authorization': `token ${GITHUB_TOKEN}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        event_type: 'nueva_venta',
-        client_payload: { venta: JSON.stringify(nuevaVenta) }
-      })
-    });
-
-    if (res.ok) {
-      console.log('✅ Venta enviada a GitHub Actions. El bot escribirá en ventas.json.');
-      return true;
-    } else {
-      console.warn('⚠️ Error al disparar Action:', res.status);
-      return false;
-    }
-  } catch (e) {
-    console.error('❌ Error de red (bloqueo de ETECSA):', e);
-    return false;
+function conectarMQTT() {
+  if (typeof mqtt === 'undefined') {
+    setTimeout(conectarMQTT, 500);
+    return;
   }
+  mqttClient = mqtt.connect(MQTT_BROKER, {
+    clientId: 'kiosko_cobro_' + Math.random().toString(16).slice(2, 8),
+    clean: true,
+    reconnectPeriod: 2000
+  });
+
+  mqttClient.on('connect', () => {
+    console.log('✅ Conectado al servidor MQTT');
+  });
+
+  mqttClient.on('error', (e) => {
+    console.warn('⚠️ Error MQTT:', e);
+  });
 }
+
+function enviarVentaMQTT(venta) {
+  if (!mqttClient || !mqttClient.connected) {
+    console.warn('⚠️ Sin conexión MQTT. La venta se guardó localmente.');
+    const cola = JSON.parse(localStorage.getItem('cola_mqtt') || '[]');
+    cola.push(venta);
+    localStorage.setItem('cola_mqtt', JSON.stringify(cola));
+    return;
+  }
+
+  mqttClient.publish(MQTT_TOPIC, JSON.stringify(venta), { qos: 1 }, (err) => {
+    if (err) {
+      console.warn('❌ Error publicando en MQTT:', err);
+    } else {
+      console.log('✅ Venta enviada a MQTT:', venta.num);
+    }
+  });
+}
+
+// Procesar cola pendiente al conectar
+setInterval(() => {
+  if (mqttClient && mqttClient.connected) {
+    const cola = JSON.parse(localStorage.getItem('cola_mqtt') || '[]');
+    if (cola.length > 0) {
+      cola.forEach(v => mqttClient.publish(MQTT_TOPIC, JSON.stringify(v), { qos: 1 }));
+      localStorage.setItem('cola_mqtt', '[]');
+    }
+  }
+}, 10000);
 
 // Inicio
 cargarEstado();
+conectarMQTT();
 document.querySelectorAll('.desc-btn').forEach(btn => { btn.classList.remove('activo'); if (btn.textContent.includes(descuento === 0 ? 'Sin' : '-' + descuento)) btn.classList.add('activo'); });
 document.querySelectorAll('.tab').forEach(t => { t.className = 'tab'; if (t.dataset.cat === tabActiva) t.classList.add('activo-' + tabActiva); });
 actualizarMesasUI(); renderBloques(); renderCuenta(); actualizarPago(); renderPendientes(); renderHistorial();
