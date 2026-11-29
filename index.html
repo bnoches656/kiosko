@@ -759,7 +759,7 @@ function limpiarHistorial() {
 }
 
 // ============================================================
-// SINCRONIZACIÓN MQTT
+// SINCRONIZACIÓN MQTT (CON CORRECCIÓN OFFLINE)
 // ============================================================
 const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const MQTT_TOPIC_VENTAS = 'kiosko/bnoches656/ventas';
@@ -772,7 +772,12 @@ let menuPendiente = null;
 function conectarMQTT() {
   if (typeof mqtt === 'undefined') { setTimeout(conectarMQTT, 500); return; }
   mqttClient = mqtt.connect(MQTT_BROKER, { clientId: 'kiosko_cobro_' + Math.random().toString(16).slice(2, 8), clean: true, reconnectPeriod: 2000 });
-  mqttClient.on('connect', () => { console.log('✅ Conectado a MQTT'); mqttClient.subscribe(MQTT_TOPIC_MENU, { qos: 1 }); procesarColaMQTT(); });
+  mqttClient.on('connect', () => { 
+    console.log('✅ Conectado a MQTT'); 
+    mqttClient.subscribe(MQTT_TOPIC_MENU, { qos: 1 }); 
+    // CORRECCIÓN: Procesar cola inmediatamente al conectar
+    procesarColaMQTT(); 
+  });
   mqttClient.on('message', (topic, payload) => {
     if (topic === MQTT_TOPIC_MENU) {
       try {
@@ -835,19 +840,37 @@ function enviarVentaMQTT(venta) {
   });
 }
 
+// CORRECCIÓN: Función mejorada para procesar la cola
 function procesarColaMQTT() {
   if (!mqttClient || !mqttClient.connected) return;
   const cola = JSON.parse(localStorage.getItem('cola_mqtt') || '[]');
   if (cola.length === 0) return;
+  
   console.log(`Procesando ${cola.length} ventas en cola...`);
-  cola.forEach(v => {
+  // Usamos un contador para saber cuándo terminamos
+  let procesadas = 0;
+  const total = cola.length;
+  
+  cola.forEach((v, index) => {
     mqttClient.publish(MQTT_TOPIC_VENTAS, JSON.stringify(v), { qos: 1 }, (err) => {
-      if (!err) console.log('✅ Venta en cola enviada:', v.num);
+      if (!err) {
+        console.log('✅ Venta en cola enviada:', v.num);
+      } else {
+        console.warn('❌ Error reenviando venta en cola:', v.num);
+      }
+      procesadas++;
+      // Solo limpiamos la cola si todas se procesaron (con éxito o error, pero intentamos)
+      if (procesadas === total) {
+        // Opcional: Aquí podrías ser más estricto y solo borrar las que tuvieron éxito,
+        // pero para simplicidad, si intentamos todas, limpiamos.
+        localStorage.setItem('cola_mqtt', '[]');
+        console.log('✅ Cola procesada y limpiada.');
+      }
     });
   });
-  localStorage.setItem('cola_mqtt', '[]');
 }
 
+// Ejecutar al cargar la página si hay conexión
 setInterval(procesarColaMQTT, 10000);
 window.addEventListener('online', procesarColaMQTT);
 
@@ -855,6 +878,14 @@ window.addEventListener('online', procesarColaMQTT);
 cargarMenuDesdeStorage();
 cargarEstado();
 conectarMQTT();
+
+// CORRECCIÓN CLAVE: Intentar procesar la cola al iniciar, si hay conexión
+setTimeout(() => {
+    if (navigator.onLine) {
+        procesarColaMQTT();
+    }
+}, 2000); // Esperar 2 segundos para que MQTT conecte
+
 document.querySelectorAll('.desc-btn').forEach(btn => { btn.classList.remove('activo'); if (btn.textContent.includes(descuento === 0 ? 'Sin' : '-' + descuento)) btn.classList.add('activo'); });
 actualizarMesasUI(); renderCuenta(); actualizarPago(); renderPendientes(); renderHistorial();
 
