@@ -166,10 +166,29 @@ const SESSION_KEY = 'adminSesion';
 const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const MQTT_TOPIC_VENTAS = 'kiosko/bnoches656/ventas';
 const MQTT_TOPIC_MENU = 'kiosko/bnoches656/menu';
+const STORAGE_VENTAS = 'admin_ventas_offline';
 
 let mqttClient = null;
 let ventas = [];
 let menuEdit = { version: '1.0', secciones: {} };
+
+// --- CARGA DE VENTAS OFFLINE ---
+function cargarVentasOffline() {
+  try {
+    const raw = localStorage.getItem(STORAGE_VENTAS);
+    if (raw) {
+      ventas = JSON.parse(raw);
+      if (!Array.isArray(ventas)) ventas = [];
+    }
+  } catch(e) { ventas = []; }
+  renderStats(); renderTop(); renderVentas();
+}
+
+function guardarVentasOffline() {
+  try {
+    localStorage.setItem(STORAGE_VENTAS, JSON.stringify(ventas));
+  } catch(e) {}
+}
 
 // --- LOGIN ---
 function intentarLogin() {
@@ -180,6 +199,7 @@ function intentarLogin() {
     document.getElementById('dashboard').style.display = 'block';
     iniciarMQTT();
     cargarMenuLocal();
+    cargarVentasOffline();
   } else {
     document.getElementById('loginError').style.display = 'block';
     document.getElementById('passInput').value = '';
@@ -208,21 +228,25 @@ function iniciarMQTT() {
   mqttClient.on('connect', () => {
     mqttClient.subscribe(MQTT_TOPIC_VENTAS, { qos: 1 });
     toast('✅ Conectado al servidor de ventas', 'success');
+    // Intentar sincronizar ventas guardadas localmente que no se hayan enviado (si el admin también cobra)
+    // En este caso, el admin solo recibe, pero si hubiera ventas locales pendientes de enviar, aquí se enviarían
   });
 
   mqttClient.on('message', (topic, payload) => {
     if (topic === MQTT_TOPIC_VENTAS) {
       try {
         const venta = JSON.parse(payload.toString());
+        // Evitar duplicados
         if (ventas.some(v => v.num === venta.num && v.fecha === venta.fecha && v.mesa === venta.mesa)) return;
         ventas.unshift(venta);
+        guardarVentasOffline(); // Guardar inmediatamente en local
         renderStats(); renderTop(); renderVentas();
         toast('💰 Nueva venta recibida: #' + venta.num, 'success');
       } catch (e) { console.warn('Error parseando venta:', e); }
     }
   });
 
-  renderStats(); renderTop(); renderVentas();
+  mqttClient.on('error', (e) => console.warn('⚠️ Error MQTT Admin:', e));
 }
 
 // --- VENTAS (render) ---
@@ -230,10 +254,8 @@ function renderStats() {
   const total = ventas.reduce((s,v)=>s+v.total,0);
   const numVentas = ventas.length;
   const ticketProm = numVentas ? (total/numVentas).toFixed(2) : '0.00';
-  // CORRECCIÓN: Calcular productos vendidos correctamente
   const totalProductos = ventas.reduce((s,v)=> {
     if (!v.items) return s;
-    // El formato es "3x ARROZ, 2x POLLO"
     return s + v.items.split(', ').reduce((acc, itemStr) => {
         const match = itemStr.match(/^(\d+)x\s/);
         return acc + (match ? parseInt(match[1]) : 0);
@@ -250,21 +272,16 @@ function renderStats() {
 
 function renderTop() {
   const porProd = {};
-  
-  // 1. Crear un mapa de precios y nombres actuales desde el menú local
   const mapaProductos = {};
   if (menuEdit && menuEdit.secciones) {
     Object.values(menuEdit.secciones).flat().forEach(p => {
-      // Usamos el nombre normalizado como clave
       mapaProductos[p.nombre.trim().toUpperCase()] = p.precio;
     });
   }
 
-  // 2. Procesar las ventas
   ventas.forEach(v => {
     if (!v.items) return;
     v.items.split(', ').forEach(itemStr => {
-      // El formato es "3x ARROZ"
       const m = itemStr.match(/^(\d+)x\s+(.+)$/);
       if (m) {
         const cant = parseInt(m[1]); 
@@ -276,24 +293,17 @@ function renderTop() {
         }
         
         porProd[nombreKey].cantidad += cant;
-        
-        // CALCULAR INGRESOS: Buscar el precio en el mapa actual
         let precioUnitario = mapaProductos[nombreKey];
         
-        // Si no está en el mapa actual (producto renombrado/eliminado), intentamos deducirlo
         if (precioUnitario === undefined) {
-            // Buscar coincidencia parcial
             const keyParcial = Object.keys(mapaProductos).find(k => k.includes(nombreKey) || nombreKey.includes(k));
-            if (keyParcial) {
-                precioUnitario = mapaProductos[keyParcial];
-            } else {
-                // Lógica de respaldo: calcular un promedio desde el total de la venta
+            if (keyParcial) precioUnitario = mapaProductos[keyParcial];
+            else {
                 const totalItemsVenta = v.items.split(', ').reduce((a,i)=> a + (parseInt(i)||0),0);
                 if(totalItemsVenta > 0) precioUnitario = v.total / totalItemsVenta;
             }
         }
         
-        // Sumar ingresos
         if (precioUnitario) {
             porProd[nombreKey].ingresos += (cant * precioUnitario);
         }
@@ -303,16 +313,10 @@ function renderTop() {
 
   const arr = Object.values(porProd);
   arr.sort((a,b) => b.cantidad - a.cantidad);
-  
   const tbody = document.getElementById('tablaTop'); 
   const vacio = document.getElementById('topVacio');
   
-  if (arr.length === 0) { 
-    tbody.innerHTML = ''; 
-    vacio.style.display = 'block'; 
-    return; 
-  }
-  
+  if (arr.length === 0) { tbody.innerHTML = ''; vacio.style.display = 'block'; return; }
   vacio.style.display = 'none';
   const max = arr[0].cantidad || 1;
   
@@ -342,17 +346,15 @@ function renderVentas() {
 function cargarMenuLocal() {
   const raw = localStorage.getItem('kiosko_menu');
   if (raw) {
-    const data = JSON.parse(raw);
-    if (!data.secciones) {
-      const secciones = {};
-      data.productos.forEach(p => {
-        if (!secciones[p.cat]) secciones[p.cat] = [];
-        secciones[p.cat].push(p);
-      });
-      menuEdit = { version: data.version || '1.0', secciones: secciones };
-    } else {
-      menuEdit = data;
-    }
+    try {
+      const data = JSON.parse(raw);
+      // VALIDACIÓN CLAVE: Si no tiene secciones o está vacío, cargar por defecto
+      if (!data.secciones || Object.keys(data.secciones).length === 0) {
+        cargarMenuPorDefecto();
+      } else {
+        menuEdit = data;
+      }
+    } catch(e) { cargarMenuPorDefecto(); }
   } else {
     cargarMenuPorDefecto();
   }
@@ -418,13 +420,20 @@ function cargarMenuPorDefecto() {
       ]
     }
   };
+  // Guardar el menú completo en localStorage para que el index lo use
   localStorage.setItem('kiosko_menu', JSON.stringify(menuEdit));
 }
 
 function renderEditMenu() {
   const container = document.getElementById('seccionesContainer');
+  if (!container) return;
   container.innerHTML = '';
   
+  // Si por alguna razón el menú está vacío, cargar por defecto
+  if (!menuEdit.secciones || Object.keys(menuEdit.secciones).length === 0) {
+    cargarMenuPorDefecto();
+  }
+
   Object.keys(menuEdit.secciones).forEach(catKey => {
     const productos = menuEdit.secciones[catKey];
     const catNombre = catKey.charAt(0).toUpperCase() + catKey.slice(1);
@@ -537,6 +546,7 @@ if (sessionStorage.getItem(SESSION_KEY) === '1') {
   document.getElementById('dashboard').style.display = 'block';
   iniciarMQTT();
   cargarMenuLocal();
+  cargarVentasOffline();
 }
 </script>
 </body>
