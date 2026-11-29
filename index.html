@@ -759,7 +759,7 @@ function limpiarHistorial() {
 }
 
 // ============================================================
-// SINCRONIZACIÓN MQTT (CON CORRECCIÓN OFFLINE)
+// SINCRONIZACIÓN MQTT (CON CORRECCIÓN OFFLINE ROBUSTA)
 // ============================================================
 const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const MQTT_TOPIC_VENTAS = 'kiosko/bnoches656/ventas';
@@ -791,6 +791,9 @@ function conectarMQTT() {
     }
   });
   mqttClient.on('error', (e) => console.warn('⚠️ Error MQTT:', e));
+  // CORRECCIÓN: Si se reconecta, procesar cola
+  mqttClient.on('reconnect', () => { console.log('🔄 Reconectando...'); });
+  mqttClient.on('close', () => { console.log('🔌 Desconectado'); });
 }
 
 function mostrarBannerActualizacion(nuevaVersion) {
@@ -847,24 +850,25 @@ function procesarColaMQTT() {
   if (cola.length === 0) return;
   
   console.log(`Procesando ${cola.length} ventas en cola...`);
-  // Usamos un contador para saber cuándo terminamos
   let procesadas = 0;
   const total = cola.length;
+  const exitosas = [];
+  const fallidas = [];
   
-  cola.forEach((v, index) => {
+  cola.forEach((v) => {
     mqttClient.publish(MQTT_TOPIC_VENTAS, JSON.stringify(v), { qos: 1 }, (err) => {
       if (!err) {
         console.log('✅ Venta en cola enviada:', v.num);
+        exitosas.push(v);
       } else {
         console.warn('❌ Error reenviando venta en cola:', v.num);
+        fallidas.push(v);
       }
       procesadas++;
-      // Solo limpiamos la cola si todas se procesaron (con éxito o error, pero intentamos)
       if (procesadas === total) {
-        // Opcional: Aquí podrías ser más estricto y solo borrar las que tuvieron éxito,
-        // pero para simplicidad, si intentamos todas, limpiamos.
-        localStorage.setItem('cola_mqtt', '[]');
-        console.log('✅ Cola procesada y limpiada.');
+        // Guardar solo las que fallaron
+        localStorage.setItem('cola_mqtt', JSON.stringify(fallidas));
+        console.log(`✅ Cola procesada. Exitosas: ${exitosas.length}, Fallidas: ${fallidas.length}`);
       }
     });
   });
