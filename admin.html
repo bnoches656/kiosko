@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🔐 Panel Admin</title>
+<title>🔐 Panel Admin (MQTT)</title>
 <style>
   * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
   body { background: linear-gradient(135deg,#1e293b,#334155); min-height:100vh; margin:0; padding:16px; color:#1e293b; }
@@ -30,11 +30,6 @@
   tr:hover td { background:#f8fafc; }
   .barra { height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden; margin-top:2px; }
   .barra div { height:100%; background:linear-gradient(90deg,#10b981,#34d399); border-radius:3px; transition:width 0.5s; }
-  .upload { background:#fef3c7; border:2px dashed #f59e0b; padding:16px; border-radius:12px; margin-top:12px; }
-  .upload input { display:none; }
-  .upload label { display:inline-block; background:#f59e0b; color:#fff; padding:10px 18px; border-radius:10px; font-weight:800; cursor:pointer; }
-  .upload .hint { font-size:0.8em; color:#92400e; margin-top:8px; }
-  .upload textarea { width:100%; height:120px; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-family:monospace; font-size:0.8em; margin-top:8px; }
   .empty { text-align:center; color:#94a3b8; font-style:italic; padding:20px; font-size:0.9em; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#10b981; color:#fff; padding:14px 24px; border-radius:12px; font-weight:800; box-shadow:0 10px 30px rgba(0,0,0,0.3); display:none; z-index:9999; }
 </style>
@@ -48,12 +43,12 @@
 </div>
 <div id="panel">
   <div class="header">
-    <h1>📊 Panel de Ventas</h1>
+    <h1>📊 Panel de Ventas (Tiempo Real)</h1>
     <button onclick="logout()">Salir</button>
   </div>
   <div class="grid" id="statsGrid"></div>
   <div class="card">
-    <h2>🏆 Productos más vendidos <button onclick="cargarTodo()">🔄 Refrescar</button></h2>
+    <h2>🏆 Productos más vendidos</h2>
     <table><thead><tr><th>#</th><th>Producto</th><th>Cantidad</th><th>Ingresos</th></tr></thead><tbody id="tablaTop"></tbody></table>
     <div class="empty" id="topVacio" style="display:none;">Sin ventas registradas.</div>
   </div>
@@ -62,24 +57,10 @@
     <table><thead><tr><th>Hora</th><th>Mesa</th><th>Items</th><th>Total</th></tr></thead><tbody id="tablaVentas"></tbody></table>
     <div class="empty" id="ventasVacio" style="display:none;">Sin ventas registradas.</div>
   </div>
-  <div class="card">
-    <h2>📦 Gestión de productos</h2>
-    <p style="font-size:0.85em; color:#64748b;">Pega el JSON de <b>config.json</b> actualizado y descárgalo para subirlo a GitHub.</p>
-    <div class="upload">
-      <label for="fileInput">📁 Cargar config.json actual</label>
-      <input type="file" id="fileInput" accept=".json" onchange="cargarConfigLocal(event)">
-      <div class="hint">O edita directamente el JSON abajo:</div>
-      <textarea id="jsonEditor" placeholder='{"version":"1.0.0","productos":[...]}'></textarea>
-      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button onclick="descargarConfig()" style="background:#10b981; color:#fff; border:none; padding:10px 18px; border-radius:10px; font-weight:800; cursor:pointer;">⬇️ Descargar config.json</button>
-        <button onclick="descargarVersion()" style="background:#f59e0b; color:#fff; border:none; padding:10px 18px; border-radius:10px; font-weight:800; cursor:pointer;">⬇️ Descargar version.json</button>
-        <input type="text" id="nuevaVersion" placeholder="1.1.0" style="padding:10px; border:1px solid #cbd5e1; border-radius:10px; width:100px;">
-      </div>
-      <div class="hint">Sube estos 2 archivos a tu repo de GitHub. La app se actualizará sola.</div>
-    </div>
-  </div>
 </div>
 <div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.0/dist/mqtt.min.js"></script>
 <script>
 const PASSWORD_ADMIN = '1234';
 const SESSION_KEY = 'adminSesion';
@@ -90,7 +71,7 @@ function intentarLogin() {
     sessionStorage.setItem(SESSION_KEY, '1');
     document.getElementById('login').style.display = 'none';
     document.getElementById('panel').style.display = 'block';
-    cargarTodo();
+    iniciarMQTT();
   } else {
     document.getElementById('loginError').textContent = '❌ Contraseña incorrecta';
     document.getElementById('passInput').value = '';
@@ -99,85 +80,71 @@ function intentarLogin() {
 document.getElementById('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') intentarLogin(); });
 function logout() { sessionStorage.removeItem(SESSION_KEY); location.reload(); }
 
-// ============================================================
-// CARGA DE VENTAS DESDE GITHUB (Actualizado)
-// ============================================================
-async function cargarTodo() {
-  const grid = document.getElementById('statsGrid');
-  grid.innerHTML = '<div class="stat" style="grid-column:1/-1; text-align:center; color:#64748b;">⏳ Cargando ventas desde GitHub...</div>';
+const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const MQTT_TOPIC = 'kiosko/bnoches656/ventas';
+let mqttClient = null;
+let ventas = [];
 
-  const url = `https://api.github.com/repos/bnoches656/kiosko/contents/ventas.json`;
-
-  try {
-    const res = await fetch(url, {
-      headers: {
-        'Accept': 'application/vnd.github.raw',
-        'Cache-Control': 'no-cache'
-      }
-    });
-    
-    if (!res.ok) throw new Error('No se encontró el archivo de ventas.');
-    
-    const ventas = await res.json();
-    
-    // Calcular datos
-    const porProd = {};
-    ventas.forEach(v => {
-      if (!v.items) return;
-      v.items.split(', ').forEach(itemStr => {
-        const m = itemStr.match(/^(\d+)x\s+(.+)$/);
-        if (m) {
-          const cant = parseInt(m[1]); const nombre = m[2];
-          if (!porProd[nombre]) porProd[nombre] = { cantidad: 0, ingresos: 0 };
-          porProd[nombre].cantidad += cant;
-          // Buscamos el precio para calcular ingresos reales
-          const pInfo = ventas.find(venta => venta.items.includes(nombre));
-          // Nota: El cálculo de ingresos exacto por producto es complejo si no guardamos el precio unitario.
-          // Para simplificar, lo dejamos en 0 o lo calculamos de forma aproximada si es necesario.
-        }
-      });
-    });
-
-    const datos = {
-      ventas: ventas,
-      totalDia: ventas.reduce((s,v)=>s+v.total,0),
-      porProducto: porProd
-    };
-    
-    renderStats(datos); renderTop(datos); renderVentas(datos);
-    
-  } catch (error) {
-    console.warn('Error cargando ventas:', error);
-    grid.innerHTML = `
-      <div class="stat" style="grid-column:1/-1; text-align:center; color:#dc2626;">
-        ❌ No hay ventas sincronizadas aún.<br>
-        <small>Cobra un pedido en index.html para crear el archivo.</small>
-      </div>
-    `;
-    document.getElementById('tablaTop').innerHTML = '';
-    document.getElementById('tablaVentas').innerHTML = '';
-    document.getElementById('topVacio').style.display = 'block';
-    document.getElementById('ventasVacio').style.display = 'block';
+function iniciarMQTT() {
+  if (typeof mqtt === 'undefined') {
+    setTimeout(iniciarMQTT, 500);
+    return;
   }
+  mqttClient = mqtt.connect(MQTT_BROKER, {
+    clientId: 'kiosko_admin_' + Math.random().toString(16).slice(2, 8),
+    clean: true,
+    reconnectPeriod: 2000
+  });
+
+  mqttClient.on('connect', () => {
+    console.log('✅ Admin conectado a MQTT');
+    mqttClient.subscribe(MQTT_TOPIC, { qos: 1 });
+    toast('✅ Conectado al servidor de ventas');
+  });
+
+  mqttClient.on('message', (topic, payload) => {
+    try {
+      const venta = JSON.parse(payload.toString());
+      if (ventas.some(v => v.num === venta.num && v.fecha === venta.fecha && v.mesa === venta.mesa)) return;
+      ventas.unshift(venta);
+      renderStats();
+      renderTop();
+      renderVentas();
+      toast('💰 Nueva venta recibida: #' + venta.num);
+    } catch (e) {
+      console.warn('Error parseando venta:', e);
+    }
+  });
+
+  renderStats(); renderTop(); renderVentas();
 }
 
-function renderStats(datos) {
-  const ventas = datos.ventas || [];
+function renderStats() {
   const total = ventas.reduce((s,v)=>s+v.total,0);
   document.getElementById('statsGrid').innerHTML = `
     <div class="stat"><div class="label">💰 Total vendido hoy</div><div class="valor">${total.toFixed(2)}</div><div class="sub">CUP</div></div>
     <div class="stat"><div class="label">🧾 Nº de pedidos</div><div class="valor">${ventas.length}</div><div class="sub">cobrados</div></div>
     <div class="stat"><div class="label">📊 Ticket promedio</div><div class="valor">${ventas.length ? (total/ventas.length).toFixed(2) : '0.00'}</div><div class="sub">CUP / pedido</div></div>
-    <div class="stat"><div class="label">📦 Productos vendidos</div><div class="valor">${Object.values(datos.porProducto || {}).reduce((s,p)=>s+(p.cantidad||0),0)}</div><div class="sub">unidades</div></div>
+    <div class="stat"><div class="label">📦 Productos vendidos</div><div class="valor">${ventas.reduce((s,v)=> s + (v.items ? v.items.split(', ').reduce((a,i)=> a + (parseInt(i)||0),0) : 0), 0)}</div><div class="sub">unidades</div></div>
   `;
 }
 
-function renderTop(datos) {
-  const tbody = document.getElementById('tablaTop');
-  const vacio = document.getElementById('topVacio');
-  const porProd = datos.porProducto || {};
+function renderTop() {
+  const porProd = {};
+  ventas.forEach(v => {
+    if (!v.items) return;
+    v.items.split(', ').forEach(itemStr => {
+      const m = itemStr.match(/^(\d+)x\s+(.+)$/);
+      if (m) {
+        const cant = parseInt(m[1]); const nombre = m[2];
+        if (!porProd[nombre]) porProd[nombre] = { cantidad: 0, ingresos: 0 };
+        porProd[nombre].cantidad += cant;
+      }
+    });
+  });
   const arr = Object.entries(porProd).map(([nombre, info]) => ({ nombre, ...info }));
   arr.sort((a,b) => b.cantidad - a.cantidad);
+  const tbody = document.getElementById('tablaTop'); const vacio = document.getElementById('topVacio');
   if (arr.length === 0) { tbody.innerHTML = ''; vacio.style.display = 'block'; return; }
   vacio.style.display = 'none';
   const max = arr[0].cantidad || 1;
@@ -186,43 +153,14 @@ function renderTop(datos) {
   `).join('');
 }
 
-function renderVentas(datos) {
-  const tbody = document.getElementById('tablaVentas');
-  const vacio = document.getElementById('ventasVacio');
-  const ventas = (datos.ventas || []).slice(0, 20);
-  if (ventas.length === 0) { tbody.innerHTML = ''; vacio.style.display = 'block'; return; }
+function renderVentas() {
+  const tbody = document.getElementById('tablaVentas'); const vacio = document.getElementById('ventasVacio');
+  const recientes = ventas.slice(0, 20);
+  if (recientes.length === 0) { tbody.innerHTML = ''; vacio.style.display = 'block'; return; }
   vacio.style.display = 'none';
-  tbody.innerHTML = ventas.map(v => `
+  tbody.innerHTML = recientes.map(v => `
     <tr><td>${v.fecha || '-'}</td><td><b>${v.mesa || '-'}</b></td><td style="font-size:0.85em;">${v.items || '-'}</td><td><b style="color:#059669;">${(v.total||0).toFixed(2)} CUP</b></td></tr>
   `).join('');
-}
-
-function cargarConfigLocal(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => { document.getElementById('jsonEditor').value = ev.target.result; toast('✅ Config cargado en el editor'); };
-  reader.readAsText(file);
-}
-
-function descargarConfig() {
-  const txt = document.getElementById('jsonEditor').value.trim();
-  if (!txt) { toast('⚠️ El editor está vacío'); return; }
-  try { JSON.parse(txt); } catch(e) { toast('❌ JSON inválido: ' + e.message); return; }
-  const blob = new Blob([txt], { type: 'application/json' });
-  descargarBlob(blob, 'config.json'); toast('✅ config.json descargado');
-}
-
-function descargarVersion() {
-  const v = document.getElementById('nuevaVersion').value.trim() || '1.0.1';
-  const obj = { version: v, fecha: new Date().toISOString().split('T')[0], notas: 'Actualización de productos' };
-  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
-  descargarBlob(blob, 'version.json'); toast('✅ version.json (' + v + ') descargado');
-}
-
-function descargarBlob(blob, nombre) {
-  const url = URL.createObjectURL(blob); const a = document.createElement('a');
-  a.href = url; a.download = nombre; a.click(); URL.revokeObjectURL(url);
 }
 
 function toast(msg) {
@@ -233,7 +171,7 @@ function toast(msg) {
 if (sessionStorage.getItem(SESSION_KEY) === '1') {
   document.getElementById('login').style.display = 'none';
   document.getElementById('panel').style.display = 'block';
-  cargarTodo();
+  iniciarMQTT();
 }
 </script>
 </body>
