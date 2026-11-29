@@ -6,7 +6,6 @@
 <title>📊 Panel de Ventas y Menú</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  /* ... (mantén los estilos anteriores de la versión profesional) ... */
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; }
   body { background: #f1f5f9; min-height: 100vh; color: #0f172a; padding-bottom: 40px; }
   .login-overlay { position: fixed; inset: 0; background: linear-gradient(135deg,#0f172a,#1e293b); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
@@ -26,7 +25,7 @@
   header .brand .status { font-size: 0.75em; color: #10b981; background: #d1fae5; padding: 4px 10px; border-radius: 20px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
   header .brand .status::before { content: ''; width: 8px; height: 8px; background: #10b981; border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
   @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
-  header .tabs-header { display: flex; gap: 8px; }
+  header .tabs-header { display: flex; gap: 8px; flex-wrap: wrap; }
   header button { background: #f1f5f9; color: #475569; border: none; padding: 10px 18px; border-radius: 12px; font-weight: 600; font-size: 0.9em; cursor: pointer; transition: all 0.2s; }
   header button:hover, header button.activo { background: #0f172a; color: #fff; }
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px; }
@@ -42,7 +41,7 @@
   .stat-card.total .sub { color: #64748b; }
   .stat-card.total .icon { background: rgba(255,255,255,0.1); border-radius: 12px; padding: 8px; display: inline-block; }
   .card { background: #fff; border-radius: 20px; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
   .card-header h2 { font-size: 1.1em; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px; }
   .table-container { overflow-x: auto; border-radius: 12px; }
   table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
@@ -79,6 +78,14 @@
   .btn-save:hover { background: #1e293b; }
   
   .version-badge { display: inline-block; background: #e2e8f0; color: #475569; padding: 4px 10px; border-radius: 8px; font-size: 0.8em; font-weight: 700; margin-bottom: 16px; }
+  
+  /* SECCIONES */
+  .seccion-group { background: #fff; border: 2px solid #e2e8f0; border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+  .seccion-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; }
+  .seccion-header h3 { font-size: 1em; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+  .seccion-header input { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9em; flex: 1; max-width: 200px; }
+  .btn-add-seccion { background: #3b82f6; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.85em; margin-bottom: 16px; }
+
   @media (max-width: 768px) { header { flex-direction: column; align-items: flex-start; gap: 12px; } .stats-grid { grid-template-columns: 1fr 1fr; } .stat-card .value { font-size: 1.5em; } .card { padding: 16px; } .tabs-header { width: 100%; justify-content: space-between; } }
 </style>
 </head>
@@ -131,15 +138,18 @@
   <div id="vistaMenu" style="display:none;">
     <div class="card">
       <div class="card-header">
-        <h2>📦 Editar Productos y Precios</h2>
+        <h2>📦 Editar Productos y Secciones</h2>
         <span class="version-badge" id="versionActual">Versión: 1.0</span>
       </div>
-      <p style="color:#64748b; font-size:0.9em; margin-bottom:20px;">Edita los productos. Al guardar, los dispositivos que tengan la app abierta verán un aviso de actualización.</p>
+      <p style="color:#64748b; font-size:0.9em; margin-bottom:20px;">Edita las secciones, los productos y precios. Al guardar, los dispositivos se actualizarán.</p>
       
-      <div id="editMenuGrid" class="edit-menu-grid"></div>
-      <button class="btn-add" onclick="agregarProductoEditable()">➕ Añadir Producto</button>
+      <div id="seccionesContainer"></div>
       
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;">
+        <button class="btn-add-seccion" onclick="agregarSeccionNueva()">➕ Añadir Sección Nueva</button>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; padding-top:20px; border-top:2px solid #e2e8f0;">
         <input type="text" id="inputVersion" placeholder="Nueva versión (ej: 1.1)" style="padding:12px; border:1px solid #cbd5e1; border-radius:8px; flex:1; min-width:150px;">
         <button class="btn-save" onclick="guardarMenu()">💾 Guardar y Publicar Menú</button>
       </div>
@@ -159,8 +169,7 @@ const MQTT_TOPIC_MENU = 'kiosko/bnoches656/menu';
 
 let mqttClient = null;
 let ventas = [];
-let menuEdit = [];
-let versionActual = '1.0';
+let menuEdit = { version: '1.0', secciones: {} }; // Nueva estructura: secciones
 
 // --- LOGIN ---
 function intentarLogin() {
@@ -268,46 +277,165 @@ function cargarMenuLocal() {
   const raw = localStorage.getItem('kiosko_menu');
   if (raw) {
     const data = JSON.parse(raw);
-    menuEdit = data.productos || [];
-    versionActual = data.version || '1.0';
-    document.getElementById('versionActual').textContent = 'Versión: ' + versionActual;
-    document.getElementById('inputVersion').value = (parseFloat(versionActual) + 0.1).toFixed(1);
+    // Si el menú guardado no tiene secciones, lo convertimos al nuevo formato
+    if (!data.secciones) {
+      const secciones = {};
+      data.productos.forEach(p => {
+        if (!secciones[p.cat]) secciones[p.cat] = [];
+        secciones[p.cat].push(p);
+      });
+      menuEdit = { version: data.version || '1.0', secciones: secciones };
+    } else {
+      menuEdit = data;
+    }
   } else {
-    // Productos por defecto si no hay nada guardado
-    menuEdit = [
-      { id: 1, cat: 'comidas', emoji: '🍚', nombre: 'ARROZ', precio: 400 },
-      { id: 3, cat: 'comidas', emoji: '🍗', nombre: 'POLLO FRICASE', precio: 1800 },
-      { id: 28, cat: 'liquidos', emoji: '🥤', nombre: 'BATIDO DE FRUTABOMBA', precio: 350 },
-      { id: 36, cat: 'panes', emoji: '🥪', nombre: 'SÁNDWICH JAMÓN/QUESO', precio: 1000 }
-    ];
-    document.getElementById('inputVersion').value = '1.1';
+    // Si no hay nada, cargar los 43 productos por defecto
+    cargarMenuPorDefecto();
   }
+  
+  document.getElementById('versionActual').textContent = 'Versión: ' + menuEdit.version;
+  document.getElementById('inputVersion').value = (parseFloat(menuEdit.version) + 0.1).toFixed(1);
+}
+
+function cargarMenuPorDefecto() {
+  menuEdit = {
+    version: '1.0',
+    secciones: {
+      'comidas': [
+        { id: 1, emoji: '🍚', nombre: 'ARROZ', precio: 400 },
+        { id: 2, emoji: '🍚', nombre: 'ARROZ AMARILLO', precio: 500 },
+        { id: 3, emoji: '🍗', nombre: 'POLLO FRICASE', precio: 1800 },
+        { id: 4, emoji: '🥩', nombre: 'BISTEC DE CERDO', precio: 2000 },
+        { id: 5, emoji: '🍗', nombre: 'POLLO ASADO', precio: 1800 },
+        { id: 6, emoji: '🍗', nombre: 'POLLO FRITO', precio: 1800 },
+        { id: 7, emoji: '🔥', nombre: 'POLLO CHIFLADO', precio: 1800 },
+        { id: 8, emoji: '🥩', nombre: 'CHULETAS DE CERDO', precio: 3000 },
+        { id: 9, emoji: '🦐', nombre: 'LANGOSTA', precio: 2500 },
+        { id: 10, emoji: '🍖', nombre: 'ROPA VIEJA DE RES', precio: 1800 },
+        { id: 11, emoji: '🍲', nombre: 'FRICASE DE CARNERO', precio: 3000 },
+        { id: 12, emoji: '🥩', nombre: 'BISTEC', precio: 2000 },
+        { id: 13, emoji: '🥩', nombre: 'LOMO AHUMADO', precio: 2000 },
+        { id: 14, emoji: '🥗', nombre: 'ENSALADA MIXTA', precio: 100 },
+        { id: 15, emoji: '🍟', nombre: 'CHICHARRITAS', precio: 350 },
+        { id: 16, emoji: '🍟', nombre: 'VIANDAS FRITAS', precio: 350 },
+        { id: 17, emoji: '📦', nombre: 'CAJITAS', precio: 150 },
+        { id: 18, emoji: '🥡', nombre: 'TERMO PACKS', precio: 200 },
+        { id: 19, emoji: '🦑', nombre: 'CALAMAR', precio: 1800 },
+        { id: 20, emoji: '🐙', nombre: 'PULPO', precio: 1800 },
+        { id: 21, emoji: '🫔', nombre: 'TAMALES', precio: 350 },
+        { id: 22, emoji: '🫕', nombre: 'CHICHARRONES', precio: 1000 },
+        { id: 23, emoji: '🥩', nombre: 'MASA FRITA', precio: 3000 },
+        { id: 24, emoji: '🥩', nombre: 'FRICASE', precio: 3000 },
+        { id: 25, emoji: '🥔', nombre: 'YUCA', precio: 500 },
+        { id: 26, emoji: '🥘', nombre: 'CALDOZA', precio: 500 },
+        { id: 27, emoji: '🍬', nombre: 'JAVAS', precio: 20 }
+      ],
+      'liquidos': [
+        { id: 28, emoji: '🥤', nombre: 'BATIDO DE FRUTABOMBA', precio: 350 },
+        { id: 29, emoji: '🍉', nombre: 'JUGO DE MELÓN', precio: 350 },
+        { id: 30, emoji: '🍋', nombre: 'LIMONADA', precio: 500 },
+        { id: 31, emoji: '🍓', nombre: 'BATIDO DE FRESA', precio: 500 },
+        { id: 32, emoji: '🍐', nombre: 'BATIDO DE PERA', precio: 500 },
+        { id: 33, emoji: '🥜', nombre: 'BATIDO DE MANI', precio: 500 },
+        { id: 34, emoji: '🍑', nombre: 'BATIDO DE MELOCOTÓN', precio: 500 },
+        { id: 35, emoji: '🍍', nombre: 'PIÑA COLADA', precio: 1000 }
+      ],
+      'panes': [
+        { id: 36, emoji: '🥪', nombre: 'SÁNDWICH JAMÓN/QUESO', precio: 1000 },
+        { id: 37, emoji: '🥖', nombre: 'PAN CON BISTEC', precio: 1000 },
+        { id: 38, emoji: '🍔', nombre: 'PAN CON HAMBURGUESA', precio: 500 }
+      ],
+      'picaderas': [
+        { id: 39, emoji: '🍟', nombre: 'PICADERA LA MORENITA', precio: 1500 },
+        { id: 40, emoji: '🌮', nombre: 'FAJITAS DE POLLO', precio: 2000 },
+        { id: 41, emoji: '🍢', nombre: 'TOSTONES RELLENOS', precio: 500 },
+        { id: 42, emoji: '🍡', nombre: 'BRUCHETAS( PAN 🍞 )', precio: 500 },
+        { id: 43, emoji: '🍡', nombre: 'BROCHETAS', precio: 1000 }
+      ]
+    }
+  };
+  localStorage.setItem('kiosko_menu', JSON.stringify(menuEdit));
 }
 
 function renderEditMenu() {
-  const grid = document.getElementById('editMenuGrid');
-  grid.innerHTML = menuEdit.map((p, i) => `
-    <div class="edit-card">
-      <div class="row">
-        <input type="text" value="${p.emoji}" onchange="menuEdit[${i}].emoji=this.value" style="width:50px; text-align:center;">
-        <input type="text" value="${p.nombre}" onchange="menuEdit[${i}].nombre=this.value" placeholder="Nombre">
+  const container = document.getElementById('seccionesContainer');
+  container.innerHTML = '';
+  
+  Object.keys(menuEdit.secciones).forEach(catKey => {
+    const productos = menuEdit.secciones[catKey];
+    const catNombre = catKey.charAt(0).toUpperCase() + catKey.slice(1);
+    
+    const seccionDiv = document.createElement('div');
+    seccionDiv.className = 'seccion-group';
+    
+    let html = `
+      <div class="seccion-header">
+        <h3>📁 ${catNombre}</h3>
+        <input type="text" value="${catKey}" onchange="renombrarSeccion('${catKey}', this.value)" placeholder="Nombre interno">
       </div>
-      <div class="row">
-        <select onchange="menuEdit[${i}].cat=this.value">
-          <option value="comidas" ${p.cat==='comidas'?'selected':''}>Comidas</option>
-          <option value="liquidos" ${p.cat==='liquidos'?'selected':''}>Líquidos</option>
-          <option value="panes" ${p.cat==='panes'?'selected':''}>Panes</option>
-          <option value="picaderas" ${p.cat==='picaderas'?'selected':''}>Picaderas</option>
-        </select>
-        <input type="number" value="${p.precio}" onchange="menuEdit[${i}].precio=parseFloat(this.value)" placeholder="Precio" style="width:100px;">
+      <div class="edit-menu-grid">
+    `;
+    
+    productos.forEach((p, i) => {
+      html += `
+        <div class="edit-card">
+          <div class="row">
+            <input type="text" value="${p.emoji}" onchange="menuEdit.secciones['${catKey}'][${i}].emoji=this.value" style="width:50px; text-align:center;">
+            <input type="text" value="${p.nombre}" onchange="menuEdit.secciones['${catKey}'][${i}].nombre=this.value" placeholder="Nombre">
+          </div>
+          <div class="row">
+            <input type="number" value="${p.precio}" onchange="menuEdit.secciones['${catKey}'][${i}].precio=parseFloat(this.value)" placeholder="Precio" style="width:100px;">
+            <button class="btn-del" onclick="eliminarProducto('${catKey}', ${i})">🗑️</button>
+          </div>
+        </div>
+      `;
+    });
+    
+    html += `
       </div>
-      <button class="btn-del" onclick="menuEdit.splice(${i},1); renderEditMenu();">🗑️ Eliminar</button>
-    </div>
-  `).join('');
+      <button class="btn-add" onclick="agregarProductoSeccion('${catKey}')" style="margin-top:10px; padding:8px 16px; font-size:0.85em;">➕ Añadir Producto a ${catNombre}</button>
+    `;
+    
+    seccionDiv.innerHTML = html;
+    container.appendChild(seccionDiv);
+  });
 }
 
-function agregarProductoEditable() {
-  menuEdit.push({ id: Date.now(), cat: 'comidas', emoji: '🍽️', nombre: 'Nuevo Producto', precio: 0 });
+function renombrarSeccion(viejoNombre, nuevoNombre) {
+  nuevoNombre = nuevoNombre.trim();
+  if (!nuevoNombre || viejoNombre === nuevoNombre) return;
+  if (menuEdit.secciones[nuevoNombre]) {
+    toast('❌ Ya existe una sección con ese nombre', '');
+    return;
+  }
+  // Mover los productos
+  menuEdit.secciones[nuevoNombre] = menuEdit.secciones[viejoNombre];
+  delete menuEdit.secciones[viejoNombre];
+  renderEditMenu();
+}
+
+function agregarSeccionNueva() {
+  const nombre = prompt('Nombre de la nueva sección (ej: Sorbetes, Postres):');
+  if (!nombre) return;
+  const catKey = nombre.toLowerCase().replace(/\s+/g, '_');
+  
+  if (menuEdit.secciones[catKey]) {
+    toast('❌ Ya existe una sección con ese nombre', '');
+    return;
+  }
+  
+  menuEdit.secciones[catKey] = [];
+  renderEditMenu();
+}
+
+function agregarProductoSeccion(catKey) {
+  menuEdit.secciones[catKey].push({ id: Date.now(), emoji: '🍽️', nombre: 'Nuevo Producto', precio: 0 });
+  renderEditMenu();
+}
+
+function eliminarProducto(catKey, index) {
+  if (!confirm('¿Eliminar este producto?')) return;
+  menuEdit.secciones[catKey].splice(index, 1);
   renderEditMenu();
 }
 
@@ -315,19 +443,15 @@ function guardarMenu() {
   const nuevaVersion = document.getElementById('inputVersion').value.trim();
   if (!nuevaVersion) { toast('❌ Escribe una versión válida', ''); return; }
   
-  const payload = {
-    version: nuevaVersion,
-    productos: menuEdit
-  };
+  menuEdit.version = nuevaVersion;
   
   // Guardar en local del admin
-  localStorage.setItem('kiosko_menu', JSON.stringify(payload));
-  versionActual = nuevaVersion;
+  localStorage.setItem('kiosko_menu', JSON.stringify(menuEdit));
   document.getElementById('versionActual').textContent = 'Versión: ' + nuevaVersion;
   
   // Enviar por MQTT a la app de cobro
   if (mqttClient && mqttClient.connected) {
-    mqttClient.publish(MQTT_TOPIC_MENU, JSON.stringify(payload), { qos: 1 }, (err) => {
+    mqttClient.publish(MQTT_TOPIC_MENU, JSON.stringify(menuEdit), { qos: 1 }, (err) => {
       if (err) {
         toast('❌ Error al publicar el menú', '');
       } else {
