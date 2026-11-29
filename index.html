@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🧾 Cobro de Pedidos</title>
 <style>
+  /* ... (mantén los estilos originales del index.html que ya tenías) ... */
   * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
   html, body { touch-action: manipulation; overflow-anchor: none; scroll-behavior: auto; }
   body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); background-attachment: fixed; min-height: 100vh; margin: 0; padding: 16px 16px 16px 90px; color: #1e293b; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -87,10 +88,49 @@
   #listaHistorial li { display: flex; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid #e2e8f0; font-size: 0.8em; }
   .h-total { display: flex; justify-content: space-between; padding: 12px 4px 0; margin-top: 8px; border-top: 2px solid #e2e8f0; font-weight: 800; }
   input, select, textarea, button { font-size: 16px; }
+
+  /* BARRA DE ACTUALIZACIÓN */
+  #update-banner {
+    position: fixed; top: 0; left: 0; right: 0; background: #0f172a; color: white;
+    padding: 12px 20px; display: none; align-items: center; justify-content: space-between;
+    z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.2); font-family: sans-serif;
+  }
+  #update-banner.visible { display: flex; }
+  #update-banner .info { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 0.9em; }
+  #update-banner .info span { background: #f59e0b; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.8em; }
+  #update-banner button {
+    background: #10b981; color: white; border: none; padding: 8px 16px; border-radius: 6px;
+    font-weight: 700; cursor: pointer; font-size: 0.85em;
+  }
+  #update-progress-container {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.95); z-index: 10000;
+    display: none; flex-direction: column; align-items: center; justify-content: center; color: white; font-family: sans-serif;
+  }
+  #update-progress-container.visible { display: flex; }
+  #update-progress-container h2 { margin-bottom: 20px; font-size: 1.5em; font-weight: 700; }
+  #update-progress-bar {
+    width: 80%; max-width: 400px; height: 12px; background: #334155; border-radius: 6px; overflow: hidden; margin-bottom: 10px;
+  }
+  #update-progress-fill {
+    height: 100%; width: 0%; background: #10b981; border-radius: 6px; transition: width 0.2s;
+  }
+  #update-percent { font-size: 1.2em; font-weight: 800; color: #10b981; }
 </style>
 </head>
 <body>
 
+<!-- BARRA DE ACTUALIZACIÓN -->
+<div id="update-banner">
+  <div class="info">🔄 Nueva versión de menú disponible <span id="nueva-version-text">v1.1</span></div>
+  <button onclick="iniciarActualizacion()">⬇️ Descargar</button>
+</div>
+<div id="update-progress-container">
+  <h2>Actualizando menú...</h2>
+  <div id="update-progress-bar"><div id="update-progress-fill"></div></div>
+  <div id="update-percent">0%</div>
+</div>
+
+<!-- ... (resto del HTML de la app, igual que antes) ... -->
 <div class="widget-mesas">
   <div class="titulo-w">Mesas</div>
   <button class="mesa-btn" data-mesa="Mesa 1" onclick="seleccionarMesa('Mesa 1')"><span class="mesa-icon">🪑</span>Mesa 1</button>
@@ -99,9 +139,7 @@
   <button class="mesa-btn" data-mesa="Mesa 4" onclick="seleccionarMesa('Mesa 4')"><span class="mesa-icon">🪑</span>Mesa 4</button>
   <button class="mesa-btn" data-mesa="Mesa 5" onclick="seleccionarMesa('Mesa 5')"><span class="mesa-icon">🪑</span>Mesa 5</button>
 </div>
-
 <h1>🧾 Cobro de Pedidos</h1>
-
 <div class="contenedor">
   <div class="card">
     <h2>🛒 Productos</h2>
@@ -113,7 +151,6 @@
     </div>
     <div class="bloques" id="bloquesProductos"></div>
   </div>
-
   <div class="card">
     <h2>📝 Cuenta</h2>
     <div class="mesa-actual" id="mesaActual"><span>🪑</span> Sin mesa seleccionada</div>
@@ -145,18 +182,15 @@
     </div>
   </div>
 </div>
-
 <div class="card pendientes-card">
   <h2>⏳ Pedidos Pendientes <span id="contadorPendientes" style="background:#f59e0b; color:#fff; padding:2px 10px; border-radius:10px; font-size:0.8em;">0</span></h2>
   <div class="pendientes-lista" id="listaPendientes"><div class="sin-pendientes">No hay pedidos pendientes.</div></div>
 </div>
-
 <div class="card historial-card">
   <h2>📊 Ventas del día <button onclick="limpiarHistorial()" style="margin-left:auto; background:#e2e8f0; color:#475569; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.8em;">Limpiar historial</button></h2>
   <ul id="listaHistorial"></ul>
   <div class="h-total"><span>Total vendido hoy</span><span id="totalHistorial">0.00 CUP</span></div>
 </div>
-
 <div class="modal-overlay" id="modalPendiente">
   <div class="modal-box" tabindex="-1">
     <div id="vistaDetalle">
@@ -198,13 +232,43 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.0/dist/mqtt.min.js"></script>
 <script>
-const productos = [
-  { id: 1,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ', precio: 400 }, { id: 2,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ AMARILLO', precio: 500 }, { id: 3, cat: 'comidas', emoji: '🍗', nombre: 'POLLO FRICASE', precio: 1800 }, { id: 4, cat: 'comidas', emoji: '🥩', nombre: 'BISTEC DE CERDO', precio: 2000 }, { id: 5,  cat: 'comidas',  emoji: '🍗', nombre: 'POLLO ASADO', precio: 1800 }, { id: 6,  cat: 'comidas',  emoji: '🍗', nombre: 'POLLO FRITO', precio: 1800 }, { id: 7,  cat: 'comidas',  emoji: '🔥', nombre: 'POLLO CHIFLADO', precio: 1800 }, { id: 8,  cat: 'comidas',  emoji: '🥩', nombre: 'CHULETAS DE CERDO', precio: 3000 }, { id: 9,  cat: 'comidas',  emoji: '🦐', nombre: 'LANGOSTA', precio: 2500 }, { id: 10,  cat: 'comidas',  emoji: '🍖', nombre: 'ROPA VIEJA DE RES', precio: 1800 }, { id: 11,  cat: 'comidas',  emoji: '🍲', nombre: 'FRICASE DE CARNERO', precio: 3000 }, { id: 12,  cat: 'comidas',  emoji: '🥩', nombre: 'BISTEC', precio: 2000 }, { id: 13,  cat: 'comidas',  emoji: '🥩', nombre: 'LOMO AHUMADO', precio: 2000 }, { id: 14,  cat: 'comidas',  emoji: '🥗', nombre: 'ENSALADA MIXTA', precio: 100 }, { id: 15, cat: 'comidas',  emoji: '🍟', nombre: 'CHICHARRITAS', precio: 350 }, { id: 16, cat: 'comidas',  emoji: '🍟', nombre: 'VIANDAS FRITAS', precio: 350 }, { id: 17, cat: 'comidas',  emoji: '📦', nombre: 'CAJITAS', precio: 150 }, { id: 18, cat: 'comidas',  emoji: '🥡', nombre: 'TERMO PACKS', precio: 200 }, { id: 19, cat: 'comidas',  emoji: '🦑', nombre: 'CALAMAR', precio: 1800 }, { id: 20, cat: 'comidas',  emoji: '🐙', nombre: 'PULPO', precio: 1800 }, { id: 21, cat: 'comidas',  emoji: '🫔', nombre: 'TAMALES', precio: 350 }, { id: 22, cat: 'comidas',  emoji: '🫕', nombre: 'CHICHARRONES', precio: 1000 }, { id: 23, cat: 'comidas',  emoji: '🥩', nombre: 'MASA FRITA', precio: 3000 }, { id: 24, cat: 'comidas',  emoji: '🥩', nombre: 'FRICASE', precio: 3000 }, { id: 25, cat: 'comidas',  emoji: '🥔', nombre: 'YUCA', precio: 500 }, { id: 26, cat: 'comidas',  emoji: '🥘', nombre: 'CALDOZA', precio: 500 }, { id: 27, cat: 'comidas',  emoji: '🍬', nombre: 'JAVAS', precio: 20 },
-  { id: 28, cat: 'liquidos', emoji: '🥤', nombre: 'BATIDO DE FRUTABOMBA', precio: 350 }, { id: 29, cat: 'liquidos', emoji: '🍉', nombre: 'JUGO DE MELÓN', precio: 350 }, { id: 30, cat: 'liquidos', emoji: '🍋', nombre: 'LIMONADA', precio: 500 }, { id: 31, cat: 'liquidos', emoji: '🍓', nombre: 'BATIDO DE FRESA', precio: 500 }, { id: 32, cat: 'liquidos', emoji: '🍐', nombre: 'BATIDO DE PERA', precio: 500 }, { id: 33, cat: 'liquidos', emoji: '🥜', nombre: 'BATIDO DE MANI', precio: 500 }, { id: 34, cat: 'liquidos', emoji: '🍑', nombre: 'BATIDO DE MELOCOTÓN', precio: 500 }, { id: 35, cat: 'liquidos', emoji: '🍍', nombre: 'PIÑA COLADA', precio: 1000 },
-  { id: 36, cat: 'panes',    emoji: '🥪', nombre: 'SÁNDWICH JAMÓN/QUESO', precio: 1000 }, { id: 37, cat: 'panes',    emoji: '🥖', nombre: 'PAN CON BISTEC', precio: 1000 }, { id: 38, cat: 'panes',    emoji: '🍔', nombre: 'PAN CON HAMBURGUESA', precio: 500 },
-  { id: 39, cat: 'picaderas', emoji: '🍟', nombre: 'PICADERA LA MORENITA', precio: 1500 }, { id: 40, cat: 'picaderas', emoji: '🌮', nombre: 'FAJITAS DE POLLO', precio: 2000 }, { id: 41, cat: 'picaderas', emoji: '🍢', nombre: 'TOSTONES RELLENOS', precio: 500 }, { id: 42, cat: 'picaderas',  emoji: '🍡', nombre: 'BRUCHETAS( PAN 🍞 )', precio: 500 }, { id: 43, cat: 'picaderas',  emoji: '🍡', nombre: 'BROCHETAS', precio: 1000 },
-];
+// ====== CONFIGURACIÓN DE MQTT ======
+const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const MQTT_TOPIC_VENTAS = 'kiosko/bnoches656/ventas';
+const MQTT_TOPIC_MENU = 'kiosko/bnoches656/menu';
 
+// ====== PRODUCTOS (Se cargan desde localStorage o por defecto) ======
+let productos = [];
+let versionMenu = '1.0';
+
+function cargarMenuDesdeStorage() {
+  const raw = localStorage.getItem('kiosko_menu');
+  if (raw) {
+    try {
+      const data = JSON.parse(raw);
+      productos = data.productos || [];
+      versionMenu = data.version || '1.0';
+    } catch (e) { console.warn('Error cargando menú', e); }
+  }
+  
+  // Si no hay menú en storage, usar los productos por defecto
+  if (productos.length === 0) {
+    productos = [
+      { id: 1,  cat: 'comidas',  emoji: '🍚', nombre: 'ARROZ', precio: 400 },
+      { id: 3, cat: 'comidas', emoji: '🍗', nombre: 'POLLO FRICASE', precio: 1800 },
+      { id: 28, cat: 'liquidos', emoji: '🥤', nombre: 'BATIDO DE FRUTABOMBA', precio: 350 },
+      { id: 36, cat: 'panes', emoji: '🥪', nombre: 'SÁNDWICH JAMÓN/QUESO', precio: 1000 }
+    ];
+  }
+  
+  // Actualizar la UI con los productos cargados
+  renderBloques();
+  actualizarBadges();
+  actualizarPago();
+}
+cargarMenuDesdeStorage();
+
+// ====== RESTO DE LA LÓGICA DE LA APP (igual que antes) ======
 let cuenta = [], tabActiva = 'comidas', descuento = 0, historial = [], pendientes = [], numPedido = 0, mesaSeleccionada = null, pendienteEditandoId = null;
 let agregarTabActiva = 'comidas', agregarItems = [];
 
@@ -219,21 +283,19 @@ document.addEventListener('click', (e) => { if (e.target.closest('button')) { co
 function seleccionarMesa(mesa) { mesaSeleccionada = (mesaSeleccionada === mesa) ? null : mesa; actualizarMesasUI(); guardarEstado(); }
 function actualizarMesasUI() { document.querySelectorAll('.mesa-btn').forEach(btn => { btn.classList.toggle('activa', btn.dataset.mesa === mesaSeleccionada); }); if (mesaSeleccionada) { mesaActualEl.classList.add('seleccionada'); mesaActualEl.innerHTML = `<span>🪑</span> ${mesaSeleccionada} seleccionada`; } else { mesaActualEl.classList.remove('seleccionada'); mesaActualEl.innerHTML = `<span>🪑</span> Sin mesa seleccionada`; } }
 function cambiarTab(cat) { tabActiva = cat; document.querySelectorAll('.tab').forEach(t => { t.className = 'tab'; if (t.dataset.cat === cat) t.classList.add('activo-' + cat); }); renderBloques(); guardarEstado(); }
-function renderBloques() { contenedorBloques.innerHTML = ''; productos.filter(p => p.cat === tabActiva).forEach(p => { const div = document.createElement('div'); div.className = 'bloque ' + p.cat; div.dataset.id = p.id; div.innerHTML = `<div class="emoji">${p.emoji}</div><div class="nombre">${p.nombre}</div><div class="precio">${p.precio} CUP</div>`; div.onclick = () => agregarProducto(p); contenedorBloques.appendChild(div); }); actualizarBadges(); }
+function renderBloques() { if (!contenedorBloques) return; contenedorBloques.innerHTML = ''; productos.filter(p => p.cat === tabActiva).forEach(p => { const div = document.createElement('div'); div.className = 'bloque ' + p.cat; div.dataset.id = p.id; div.innerHTML = `<div class="emoji">${p.emoji}</div><div class="nombre">${p.nombre}</div><div class="precio">${p.precio} CUP</div>`; div.onclick = () => agregarProducto(p); contenedorBloques.appendChild(div); }); actualizarBadges(); }
 function agregarProducto(p) { const ex = cuenta.find(i => i.id === p.id); if (ex) ex.cantidad++; else cuenta.push({ id: p.id, emoji: p.emoji, nombre: p.nombre, precio: p.precio, cantidad: 1 }); renderCuenta(); actualizarBadges(); actualizarPago(); guardarEstado(); }
 function cambiarCantidad(id, delta) { const item = cuenta.find(i => i.id === id); if (!item) return; item.cantidad += delta; if (item.cantidad <= 0) cuenta = cuenta.filter(i => i.id !== id); renderCuenta(); actualizarBadges(); actualizarPago(); guardarEstado(); }
 function quitarProducto(id) { cuenta = cuenta.filter(i => i.id !== id); renderCuenta(); actualizarBadges(); actualizarPago(); guardarEstado(); }
-function renderCuenta() { listaCuenta.innerHTML = ''; mensajeVacio.style.display = cuenta.length === 0 ? 'block' : 'none'; cuenta.forEach(item => { const li = document.createElement('li'); li.innerHTML = `<span class="item-nombre">${item.emoji} ${item.nombre}</span><span class="ctrl"><button class="menos" onclick="cambiarCantidad(${item.id},-1)">−</button><span>${item.cantidad}</span><button class="mas" onclick="cambiarCantidad(${item.id},1)">+</button><button class="quitar" onclick="quitarProducto(${item.id})">✕</button></span><span class="item-precio">${(item.precio * item.cantidad).toFixed(0)}</span>`; listaCuenta.appendChild(li); }); }
-function actualizarBadges() { document.querySelectorAll('.bloque').forEach(b => { const id = parseInt(b.dataset.id); const item = cuenta.find(i => i.id === id); const old = b.querySelector('.badge'); if (old) old.remove(); if (item) { b.classList.add('agregado'); const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = item.cantidad; b.appendChild(badge); } else b.classList.remove('agregado'); }); }
+function renderCuenta() { if (!listaCuenta) return; listaCuenta.innerHTML = ''; if (mensajeVacio) mensajeVacio.style.display = cuenta.length === 0 ? 'block' : 'none'; cuenta.forEach(item => { const li = document.createElement('li'); li.innerHTML = `<span class="item-nombre">${item.emoji} ${item.nombre}</span><span class="ctrl"><button class="menos" onclick="cambiarCantidad(${item.id},-1)">−</button><span>${item.cantidad}</span><button class="mas" onclick="cambiarCantidad(${item.id},1)">+</button><button class="quitar" onclick="quitarProducto(${item.id})">✕</button></span><span class="item-precio">${(item.precio * item.cantidad).toFixed(0)}</span>`; listaCuenta.appendChild(li); }); }
+function actualizarBadges() { if (!contenedorBloques) return; document.querySelectorAll('.bloque').forEach(b => { const id = parseInt(b.dataset.id); const item = cuenta.find(i => i.id === id); const old = b.querySelector('.badge'); if (old) old.remove(); if (item) { b.classList.add('agregado'); const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = item.cantidad; b.appendChild(badge); } else b.classList.remove('agregado'); }); }
 function aplicarDescuento(pct) { descuento = pct; document.querySelectorAll('.desc-btn').forEach(btn => { btn.classList.remove('activo'); if (btn.textContent.includes(pct === 0 ? 'Sin' : '-' + pct)) btn.classList.add('activo'); }); actualizarPago(); guardarEstado(); }
 function calcularSubtotal() { return cuenta.reduce((s, i) => s + i.precio * i.cantidad, 0); }
 function calcularTotal() { const sub = calcularSubtotal(); return sub - (sub * descuento / 100); }
-function actualizarPago() { const total = calcularTotal(); totalCobrarEl.textContent = total.toFixed(2) + ' CUP'; if (descuento > 0) textoDescuento.textContent = `Descuento ${descuento}% (subtotal: ${calcularSubtotal().toFixed(2)} CUP)`; else textoDescuento.textContent = ''; calcularVuelto(total); }
-function calcularVuelto(total) { const recibido = parseFloat(inputDinero.value) || 0; const diff = recibido - total; boxExacto.className = 'res-box'; boxEstado.className = 'res-box'; if (recibido === 0) { resultadoPago.textContent = '—'; estadoPago.textContent = '—'; boxExacto.classList.add('exacto'); boxEstado.classList.add('exacto'); return; } if (diff > 0.001) { resultadoPago.textContent = diff.toFixed(2) + ' CUP'; estadoPago.textContent = '💵 VUELTO'; boxExacto.classList.add('vuelto'); boxEstado.classList.add('vuelto'); } else if (diff < -0.001) { resultadoPago.textContent = Math.abs(diff).toFixed(2) + ' CUP'; estadoPago.textContent = '⚠️ FALTA'; boxExacto.classList.add('falta'); boxEstado.classList.add('falta'); } else { resultadoPago.textContent = '0.00 CUP'; estadoPago.textContent = '✅ EXACTO'; boxExacto.classList.add('exacto'); boxEstado.classList.add('exacto'); } }
+function actualizarPago() { if (!totalCobrarEl) return; const total = calcularTotal(); totalCobrarEl.textContent = total.toFixed(2) + ' CUP'; if (descuento > 0) textoDescuento.textContent = `Descuento ${descuento}% (subtotal: ${calcularSubtotal().toFixed(2)} CUP)`; else textoDescuento.textContent = ''; calcularVuelto(total); }
+function calcularVuelto(total) { if (!inputDinero) return; const recibido = parseFloat(inputDinero.value) || 0; const diff = recibido - total; if (!boxExacto) return; boxExacto.className = 'res-box'; boxEstado.className = 'res-box'; if (recibido === 0) { resultadoPago.textContent = '—'; estadoPago.textContent = '—'; boxExacto.classList.add('exacto'); boxEstado.classList.add('exacto'); return; } if (diff > 0.001) { resultadoPago.textContent = diff.toFixed(2) + ' CUP'; estadoPago.textContent = '💵 VUELTO'; boxExacto.classList.add('vuelto'); boxEstado.classList.add('vuelto'); } else if (diff < -0.001) { resultadoPago.textContent = Math.abs(diff).toFixed(2) + ' CUP'; estadoPago.textContent = '⚠️ FALTA'; boxExacto.classList.add('falta'); boxEstado.classList.add('falta'); } else { resultadoPago.textContent = '0.00 CUP'; estadoPago.textContent = '✅ EXACTO'; boxExacto.classList.add('exacto'); boxEstado.classList.add('exacto'); } }
 function limpiarCuenta() { if (cuenta.length === 0 && !inputDinero.value) return; if (!confirm('¿Limpiar la cuenta y el dinero recibido?')) return; resetCuenta(); }
 function resetCuenta() { cuenta = []; descuento = 0; inputDinero.value = ''; mesaSeleccionada = null; document.querySelectorAll('.desc-btn').forEach(b => b.classList.remove('activo')); renderCuenta(); actualizarBadges(); actualizarMesasUI(); actualizarPago(); guardarEstado(); }
-
-// ====== COBRAR ======
 function cobrar() {
   const total = calcularTotal();
   if (total === 0) { alert('La cuenta está vacía.'); return; }
@@ -245,187 +307,47 @@ function cobrar() {
   else if (diff < -0.001) msg += `FALTA: ${Math.abs(diff).toFixed(2)} CUP`;
   else msg += `PAGO EXACTO ✅`;
   if (!confirm(msg + '\n\n¿Confirmar cobro?')) return;
-
   numPedido++;
-  const nuevaVenta = {
-    num: numPedido,
-    fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
-    mesa: mesaSeleccionada,
-    items: cuenta.map(i => `${i.cantidad}x ${i.nombre}`).join(', '),
-    total: total,
-    recibido: recibido,
-    vuelto: diff,
-    estado: 'cobrado'
-  };
-  
+  const nuevaVenta = { num: numPedido, fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }), mesa: mesaSeleccionada, items: cuenta.map(i => `${i.cantidad}x ${i.nombre}`).join(', '), total: total, recibido: recibido, vuelto: diff, estado: 'cobrado' };
   historial.unshift(nuevaVenta);
   renderHistorial();
   resetCuenta();
   alert('✅ Cobro registrado. Pedido #' + numPedido);
-
   enviarVentaMQTT(nuevaVenta);
 }
-
-// ====== PENDIENTES ======
 function marcarPendiente() {
   const total = calcularTotal();
   if (total === 0) { alert('La cuenta está vacía.'); return; }
   if (!mesaSeleccionada) { alert('Selecciona una mesa antes de marcar pendiente.'); return; }
-
-  const nuevo = {
-    id: Date.now(),
-    fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
-    mesa: mesaSeleccionada,
-    items: cuenta.map(i => `${i.cantidad}x ${i.nombre}`).join(', '),
-    itemsDetalle: cuenta.map(i => ({...i})),
-    subtotal: calcularSubtotal(),
-    descuento: descuento,
-    total: total,
-    estado: 'pendiente'
-  };
-  pendientes.unshift(nuevo);
-  renderPendientes();
-  resetCuenta();
-  guardarEstado();
+  const nuevo = { id: Date.now(), fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }), mesa: mesaSeleccionada, items: cuenta.map(i => `${i.cantidad}x ${i.nombre}`).join(', '), itemsDetalle: cuenta.map(i => ({...i})), subtotal: calcularSubtotal(), descuento: descuento, total: total, estado: 'pendiente' };
+  pendientes.unshift(nuevo); renderPendientes(); resetCuenta(); guardarEstado();
   alert('⏳ Pedido marcado como PENDIENTE para ' + nuevo.mesa);
 }
-
-function renderPendientes() {
-  listaPendientes.innerHTML = '';
-  contadorPendientes.textContent = pendientes.length;
-  if (pendientes.length === 0) {
-    listaPendientes.innerHTML = '<div class="sin-pendientes">No hay pedidos pendientes.</div>';
-    return;
-  }
-  pendientes.forEach(p => {
-    const div = document.createElement('div');
-    div.className = 'pendiente-item';
-    div.onclick = (e) => { if (e.target.classList.contains('p-accion')) return; abrirModalPendiente(p.id); };
-    div.innerHTML = `<div class="p-info"><div class="p-mesa">🪑 ${p.mesa}</div><div class="p-items">${p.items}</div><div class="p-hora">⏰ ${p.fecha}</div></div><div class="p-monto">${p.total.toFixed(2)}<br><small style="font-size:0.6em; font-weight:600;">CUP</small></div><button class="p-accion" onclick="abrirModalPendiente(${p.id})">Gestionar</button>`;
-    listaPendientes.appendChild(div);
-  });
-}
-
-function abrirModalPendiente(id) {
-  const p = pendientes.find(x => x.id === id);
-  if (!p) return;
-  pendienteEditandoId = id;
-  modalMesaSub.innerHTML = `🪑 <b>${p.mesa}</b> · ⏰ ${p.fecha}`;
-  let resumen = '';
-  p.itemsDetalle.forEach(i => { resumen += `<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>${i.cantidad}x ${i.emoji} ${i.nombre}</span><b>${(i.precio * i.cantidad).toFixed(2)}</b></div>`; });
-  if (p.descuento > 0) resumen += `<div style="display:flex; justify-content:space-between; margin-top:6px; color:#ea580c;"><span>Descuento ${p.descuento}%</span><b>-${(p.subtotal * p.descuento / 100).toFixed(2)}</b></div>`;
-  modalResumen.innerHTML = resumen;
-  modalTotal.textContent = p.total.toFixed(2) + ' CUP';
-  modalDinero.value = '';
-  actualizarVueltoModal();
-  vistaDetalle.classList.remove('oculto'); vistaAgregar.classList.remove('visible');
-  modalPendiente.classList.add('visible');
-}
-
-function actualizarVueltoModal() {
-  const p = pendientes.find(x => x.id === pendienteEditandoId);
-  if (!p) return;
-  const total = p.total; const recibido = parseFloat(modalDinero.value) || 0; const diff = recibido - total;
-  modalMrVuelto.className = 'mr-box'; modalMrEstado.className = 'mr-box';
-  if (recibido === 0) { modalVuelto.textContent = '—'; modalEstado.textContent = '—'; modalMrVuelto.classList.add('mr-exacto'); modalMrEstado.classList.add('mr-exacto'); return; }
-  if (diff > 0.001) { modalVuelto.textContent = diff.toFixed(2) + ' CUP'; modalEstado.textContent = '💵 VUELTO'; modalMrVuelto.classList.add('mr-vuelto'); modalMrEstado.classList.add('mr-vuelto'); }
-  else if (diff < -0.001) { modalVuelto.textContent = Math.abs(diff).toFixed(2) + ' CUP'; modalEstado.textContent = '⚠️ FALTA'; modalMrVuelto.classList.add('mr-falta'); modalMrEstado.classList.add('mr-falta'); }
-  else { modalVuelto.textContent = '0.00 CUP'; modalEstado.textContent = '✅ EXACTO'; modalMrVuelto.classList.add('mr-exacto'); modalMrEstado.classList.add('mr-exacto'); }
-}
-
-function cerrarModal() { modalPendiente.classList.remove('visible'); pendienteEditandoId = null; modalDinero.value = ''; vistaDetalle.classList.remove('oculto'); vistaAgregar.classList.remove('visible'); }
-
-function confirmarPendiente(accion) {
-  if (!pendienteEditandoId) return;
-  const idx = pendientes.findIndex(x => x.id === pendienteEditandoId);
-  if (idx === -1) return;
-  const p = pendientes[idx];
-
-  if (accion === 'cobrado') {
-    const total = p.total;
-    const recibido = parseFloat(modalDinero.value) || 0;
-    const recibidoFinal = recibido === 0 ? total : recibido;
-    const diffFinal = recibidoFinal - total;
-    let msg = `Mesa: ${p.mesa}\nTotal: ${total.toFixed(2)} CUP\nRecibido: ${recibidoFinal.toFixed(2)} CUP\n\n`;
-    if (diffFinal > 0.001) msg += `VUELTO: ${diffFinal.toFixed(2)} CUP`;
-    else if (diffFinal < -0.001) msg += `FALTA: ${Math.abs(diffFinal).toFixed(2)} CUP`;
-    else msg += `PAGO EXACTO ✅`;
-    if (!confirm(msg + '\n\n¿Confirmar cobro?')) return;
-
-    numPedido++;
-    const ventaCobrada = { num: numPedido, fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }), mesa: p.mesa, items: p.items, total: total, recibido: recibidoFinal, vuelto: diffFinal, estado: 'cobrado' };
-    historial.unshift(ventaCobrada);
-    renderHistorial();
-    alert('💰 Pedido de ' + p.mesa + ' COBRADO.\nVuelto: ' + (diffFinal > 0 ? diffFinal.toFixed(2) : '0.00') + ' CUP');
-
-    enviarVentaMQTT(ventaCobrada);
-  } else if (accion === 'retirar') {
-    if (!confirm('¿Eliminar este pedido porque NO se realizó?')) return;
-    alert('🚫 Pedido eliminado.');
-  }
-
-  pendientes.splice(idx, 1);
-  renderPendientes();
-  cerrarModal();
-  guardarEstado();
-}
-
-function abrirAgregarProductos() {
-  const p = pendientes.find(x => x.id === pendienteEditandoId);
-  if (!p) return;
-  agregarItems = p.itemsDetalle.map(i => ({...i}));
-  agregarTabActiva = 'comidas';
-  agregarMesaSub.innerHTML = `🪑 <b>${p.mesa}</b> · Pedido actual: <b>${p.total.toFixed(2)} CUP</b>`;
-  document.querySelectorAll('.agregar-tab').forEach(t => { t.className = 'agregar-tab'; if (t.dataset.cat === 'comidas') t.classList.add('activo-comidas'); });
-  renderAgregarBloques(); renderAgregarLista();
-  vistaDetalle.classList.add('oculto'); vistaAgregar.classList.add('visible');
-}
-
+function renderPendientes() { if (!listaPendientes) return; listaPendientes.innerHTML = ''; if (contadorPendientes) contadorPendientes.textContent = pendientes.length; if (pendientes.length === 0) { listaPendientes.innerHTML = '<div class="sin-pendientes">No hay pedidos pendientes.</div>'; return; } pendientes.forEach(p => { const div = document.createElement('div'); div.className = 'pendiente-item'; div.onclick = (e) => { if (e.target.classList.contains('p-accion')) return; abrirModalPendiente(p.id); }; div.innerHTML = `<div class="p-info"><div class="p-mesa">🪑 ${p.mesa}</div><div class="p-items">${p.items}</div><div class="p-hora">⏰ ${p.fecha}</div></div><div class="p-monto">${p.total.toFixed(2)}<br><small style="font-size:0.6em; font-weight:600;">CUP</small></div><button class="p-accion" onclick="abrirModalPendiente(${p.id})">Gestionar</button>`; listaPendientes.appendChild(div); }); }
+function abrirModalPendiente(id) { const p = pendientes.find(x => x.id === id); if (!p) return; pendienteEditandoId = id; if (modalMesaSub) modalMesaSub.innerHTML = `🪑 <b>${p.mesa}</b> · ⏰ ${p.fecha}`; let resumen = ''; p.itemsDetalle.forEach(i => { resumen += `<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>${i.cantidad}x ${i.emoji} ${i.nombre}</span><b>${(i.precio * i.cantidad).toFixed(2)}</b></div>`; }); if (p.descuento > 0) resumen += `<div style="display:flex; justify-content:space-between; margin-top:6px; color:#ea580c;"><span>Descuento ${p.descuento}%</span><b>-${(p.subtotal * p.descuento / 100).toFixed(2)}</b></div>`; if (modalResumen) modalResumen.innerHTML = resumen; if (modalTotal) modalTotal.textContent = p.total.toFixed(2) + ' CUP'; if (modalDinero) modalDinero.value = ''; actualizarVueltoModal(); if (vistaDetalle) vistaDetalle.classList.remove('oculto'); if (vistaAgregar) vistaAgregar.classList.remove('visible'); if (modalPendiente) modalPendiente.classList.add('visible'); }
+function actualizarVueltoModal() { const p = pendientes.find(x => x.id === pendienteEditandoId); if (!p) return; const total = p.total; const recibido = parseFloat(modalDinero.value) || 0; const diff = recibido - total; if (!modalMrVuelto) return; modalMrVuelto.className = 'mr-box'; modalMrEstado.className = 'mr-box'; if (recibido === 0) { modalVuelto.textContent = '—'; modalEstado.textContent = '—'; modalMrVuelto.classList.add('mr-exacto'); modalMrEstado.classList.add('mr-exacto'); return; } if (diff > 0.001) { modalVuelto.textContent = diff.toFixed(2) + ' CUP'; modalEstado.textContent = '💵 VUELTO'; modalMrVuelto.classList.add('mr-vuelto'); modalMrEstado.classList.add('mr-vuelto'); } else if (diff < -0.001) { modalVuelto.textContent = Math.abs(diff).toFixed(2) + ' CUP'; modalEstado.textContent = '⚠️ FALTA'; modalMrVuelto.classList.add('mr-falta'); modalMrEstado.classList.add('mr-falta'); } else { modalVuelto.textContent = '0.00 CUP'; modalEstado.textContent = '✅ EXACTO'; modalMrVuelto.classList.add('mr-exacto'); modalMrEstado.classList.add('mr-exacto'); } }
+function cerrarModal() { if (modalPendiente) modalPendiente.classList.remove('visible'); pendienteEditandoId = null; if (modalDinero) modalDinero.value = ''; if (vistaDetalle) vistaDetalle.classList.remove('oculto'); if (vistaAgregar) vistaAgregar.classList.remove('visible'); }
+function confirmarPendiente(accion) { if (!pendienteEditandoId) return; const idx = pendientes.findIndex(x => x.id === pendienteEditandoId); if (idx === -1) return; const p = pendientes[idx]; if (accion === 'cobrado') { const total = p.total; const recibido = parseFloat(modalDinero.value) || 0; const recibidoFinal = recibido === 0 ? total : recibido; const diffFinal = recibidoFinal - total; let msg = `Mesa: ${p.mesa}\nTotal: ${total.toFixed(2)} CUP\nRecibido: ${recibidoFinal.toFixed(2)} CUP\n\n`; if (diffFinal > 0.001) msg += `VUELTO: ${diffFinal.toFixed(2)} CUP`; else if (diffFinal < -0.001) msg += `FALTA: ${Math.abs(diffFinal).toFixed(2)} CUP`; else msg += `PAGO EXACTO ✅`; if (!confirm(msg + '\n\n¿Confirmar cobro?')) return; numPedido++; const ventaCobrada = { num: numPedido, fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }), mesa: p.mesa, items: p.items, total: total, recibido: recibidoFinal, vuelto: diffFinal, estado: 'cobrado' }; historial.unshift(ventaCobrada); renderHistorial(); alert('💰 Pedido de ' + p.mesa + ' COBRADO.\nVuelto: ' + (diffFinal > 0 ? diffFinal.toFixed(2) : '0.00') + ' CUP'); enviarVentaMQTT(ventaCobrada); } else if (accion === 'retirar') { if (!confirm('¿Eliminar este pedido porque NO se realizó?')) return; alert('🚫 Pedido eliminado.'); } pendientes.splice(idx, 1); renderPendientes(); cerrarModal(); guardarEstado(); }
+function abrirAgregarProductos() { const p = pendientes.find(x => x.id === pendienteEditandoId); if (!p) return; agregarItems = p.itemsDetalle.map(i => ({...i})); agregarTabActiva = 'comidas'; if (agregarMesaSub) agregarMesaSub.innerHTML = `🪑 <b>${p.mesa}</b> · Pedido actual: <b>${p.total.toFixed(2)} CUP</b>`; document.querySelectorAll('.agregar-tab').forEach(t => { t.className = 'agregar-tab'; if (t.dataset.cat === 'comidas') t.classList.add('activo-comidas'); }); renderAgregarBloques(); renderAgregarLista(); if (vistaDetalle) vistaDetalle.classList.add('oculto'); if (vistaAgregar) vistaAgregar.classList.add('visible'); }
 function cambiarTabAgregar(cat) { agregarTabActiva = cat; document.querySelectorAll('.agregar-tab').forEach(t => { t.className = 'agregar-tab'; if (t.dataset.cat === cat) t.classList.add('activo-' + cat); }); renderAgregarBloques(); }
-function renderAgregarBloques() { agregarBloques.innerHTML = ''; productos.filter(p => p.cat === agregarTabActiva).forEach(p => { const div = document.createElement('div'); div.className = 'ag-bloque'; const item = agregarItems.find(i => i.id === p.id); if (item) div.classList.add('agregado'); div.innerHTML = `<div class="ag-emoji">${p.emoji}</div><div class="ag-nombre">${p.nombre}</div><div class="ag-precio">${p.precio} CUP</div>${item ? `<span class="ag-badge">${item.cantidad}</span>` : ''}`; div.onclick = () => agregarItemAlPedido(p); agregarBloques.appendChild(div); }); }
+function renderAgregarBloques() { if (!agregarBloques) return; agregarBloques.innerHTML = ''; productos.filter(p => p.cat === agregarTabActiva).forEach(p => { const div = document.createElement('div'); div.className = 'ag-bloque'; const item = agregarItems.find(i => i.id === p.id); if (item) div.classList.add('agregado'); div.innerHTML = `<div class="ag-emoji">${p.emoji}</div><div class="ag-nombre">${p.nombre}</div><div class="ag-precio">${p.precio} CUP</div>${item ? `<span class="ag-badge">${item.cantidad}</span>` : ''}`; div.onclick = () => agregarItemAlPedido(p); agregarBloques.appendChild(div); }); }
 function agregarItemAlPedido(p) { const ex = agregarItems.find(i => i.id === p.id); if (ex) ex.cantidad++; else agregarItems.push({ id: p.id, emoji: p.emoji, nombre: p.nombre, precio: p.precio, cantidad: 1 }); renderAgregarBloques(); renderAgregarLista(); }
 function cambiarCantidadAgregar(id, delta) { const item = agregarItems.find(i => i.id === id); if (!item) return; item.cantidad += delta; if (item.cantidad <= 0) agregarItems = agregarItems.filter(i => i.id !== id); renderAgregarBloques(); renderAgregarLista(); }
-
-function renderAgregarLista() {
-  agregarLista.innerHTML = '';
-  if (agregarItems.length === 0) { agregarLista.innerHTML = '<div style="text-align:center; color:#94a3b8; font-style:italic; font-size:0.85em; padding:10px;">Selecciona productos.</div>'; agregarTotalEl.textContent = '0.00 CUP'; btnConfirmarAgregar.disabled = true; return; }
-  const p = pendientes.find(x => x.id === pendienteEditandoId); const descOriginal = p ? p.descuento : 0; let nuevoSubtotal = agregarItems.reduce((s, i) => s + i.precio * i.cantidad, 0); const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * descOriginal / 100);
-  agregarItems.forEach(item => { const div = document.createElement('div'); div.className = 'al-item'; div.innerHTML = `<span class="al-nombre">${item.emoji} ${item.nombre}</span><span class="al-controles"><button class="al-menos" onclick="cambiarCantidadAgregar(${item.id},-1)">−</button><span>${item.cantidad}</span><button class="al-mas" onclick="cambiarCantidadAgregar(${item.id},1)">+</button></span><span class="al-precio">${(item.precio * item.cantidad).toFixed(0)}</span>`; agregarLista.appendChild(div); });
-  agregarTotalEl.textContent = nuevoTotal.toFixed(2) + ' CUP'; btnConfirmarAgregar.disabled = false;
-}
-
-function cancelarAgregar() { agregarItems = []; vistaAgregar.classList.remove('visible'); vistaDetalle.classList.remove('oculto'); }
-
-function confirmarAgregar() {
-  if (!pendienteEditandoId) return; const idx = pendientes.findIndex(x => x.id === pendienteEditandoId); if (idx === -1) return;
-  const nuevosItems = agregarItems.filter(i => i.cantidad > 0); if (nuevosItems.length === 0) { alert('No has agregado ningún producto.'); return; }
-  const p = pendientes[idx]; const nuevoSubtotal = nuevosItems.reduce((s, i) => s + i.precio * i.cantidad, 0); const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * p.descuento / 100);
-  if (!confirm(`¿Agregar estos productos al pedido de ${p.mesa}?\n\nNuevo total: ${nuevoTotal.toFixed(2)} CUP`)) return;
-  p.itemsDetalle = nuevosItems.map(i => ({...i})); p.items = nuevosItems.map(i => `${i.cantidad}x ${i.nombre}`).join(', '); p.subtotal = nuevoSubtotal; p.total = nuevoTotal;
-  renderPendientes(); guardarEstado(); agregarItems = []; abrirModalPendiente(pendienteEditandoId);
-}
-
-function renderHistorial() {
-  listaHistorial.innerHTML = '';
-  if (historial.length === 0) { listaHistorial.innerHTML = '<li style="justify-content:center; color:#94a3b8; font-style:italic;">No hay ventas registradas hoy.</li>'; totalHistorialEl.textContent = '0.00 CUP'; return; }
-  historial.forEach(h => { const li = document.createElement('li'); li.innerHTML = `<div><b>#${h.num} · ${h.fecha}</b><span style="background:#d1fae5; color:#065f46; padding:1px 7px; border-radius:6px; font-weight:800; margin-left:4px; font-size:0.85em;">Cobrado</span><br><small style="color:#94a3b8;"><span style="color:#ea580c; font-weight:800;">🪑 ${h.mesa}</span> · ${h.items}</small></div><span style="font-weight:800; color:#059669; white-space:nowrap;">${h.total.toFixed(2)} CUP</span>`; listaHistorial.appendChild(li); });
-  const totalDia = historial.reduce((s, h) => s + h.total, 0); totalHistorialEl.textContent = totalDia.toFixed(2) + ' CUP';
-}
-
+function renderAgregarLista() { if (!agregarLista) return; agregarLista.innerHTML = ''; if (agregarItems.length === 0) { agregarLista.innerHTML = '<div style="text-align:center; color:#94a3b8; font-style:italic; font-size:0.85em; padding:10px;">Selecciona productos.</div>'; if (agregarTotalEl) agregarTotalEl.textContent = '0.00 CUP'; if (btnConfirmarAgregar) btnConfirmarAgregar.disabled = true; return; } const p = pendientes.find(x => x.id === pendienteEditandoId); const descOriginal = p ? p.descuento : 0; let nuevoSubtotal = agregarItems.reduce((s, i) => s + i.precio * i.cantidad, 0); const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * descOriginal / 100); agregarItems.forEach(item => { const div = document.createElement('div'); div.className = 'al-item'; div.innerHTML = `<span class="al-nombre">${item.emoji} ${item.nombre}</span><span class="al-controles"><button class="al-menos" onclick="cambiarCantidadAgregar(${item.id},-1)">−</button><span>${item.cantidad}</span><button class="al-mas" onclick="cambiarCantidadAgregar(${item.id},1)">+</button></span><span class="al-precio">${(item.precio * item.cantidad).toFixed(0)}</span>`; agregarLista.appendChild(div); }); if (agregarTotalEl) agregarTotalEl.textContent = nuevoTotal.toFixed(2) + ' CUP'; if (btnConfirmarAgregar) btnConfirmarAgregar.disabled = false; }
+function cancelarAgregar() { agregarItems = []; if (vistaAgregar) vistaAgregar.classList.remove('visible'); if (vistaDetalle) vistaDetalle.classList.remove('oculto'); }
+function confirmarAgregar() { if (!pendienteEditandoId) return; const idx = pendientes.findIndex(x => x.id === pendienteEditandoId); if (idx === -1) return; const nuevosItems = agregarItems.filter(i => i.cantidad > 0); if (nuevosItems.length === 0) { alert('No has agregado ningún producto.'); return; } const p = pendientes[idx]; const nuevoSubtotal = nuevosItems.reduce((s, i) => s + i.precio * i.cantidad, 0); const nuevoTotal = nuevoSubtotal - (nuevoSubtotal * p.descuento / 100); if (!confirm(`¿Agregar estos productos al pedido de ${p.mesa}?\n\nNuevo total: ${nuevoTotal.toFixed(2)} CUP`)) return; p.itemsDetalle = nuevosItems.map(i => ({...i})); p.items = nuevosItems.map(i => `${i.cantidad}x ${i.nombre}`).join(', '); p.subtotal = nuevoSubtotal; p.total = nuevoTotal; renderPendientes(); guardarEstado(); agregarItems = []; abrirModalPendiente(pendienteEditandoId); }
+function renderHistorial() { if (!listaHistorial) return; listaHistorial.innerHTML = ''; if (historial.length === 0) { listaHistorial.innerHTML = '<li style="justify-content:center; color:#94a3b8; font-style:italic;">No hay ventas registradas hoy.</li>'; if (totalHistorialEl) totalHistorialEl.textContent = '0.00 CUP'; return; } historial.forEach(h => { const li = document.createElement('li'); li.innerHTML = `<div><b>#${h.num} · ${h.fecha}</b><span style="background:#d1fae5; color:#065f46; padding:1px 7px; border-radius:6px; font-weight:800; margin-left:4px; font-size:0.85em;">Cobrado</span><br><small style="color:#94a3b8;"><span style="color:#ea580c; font-weight:800;">🪑 ${h.mesa}</span> · ${h.items}</small></div><span style="font-weight:800; color:#059669; white-space:nowrap;">${h.total.toFixed(2)} CUP</span>`; listaHistorial.appendChild(li); }); const totalDia = historial.reduce((s, h) => s + h.total, 0); if (totalHistorialEl) totalHistorialEl.textContent = totalDia.toFixed(2) + ' CUP'; }
 function limpiarHistorial() { if (historial.length === 0) return; if (!confirm('¿Borrar todo el historial de ventas del día?')) return; historial = []; numPedido = 0; renderHistorial(); guardarEstado(); }
 
 // ============================================================
-// SINCRONIZACIÓN CON MQTT (La solución definitiva para Cuba)
+// SINCRONIZACIÓN MQTT + ACTUALIZACIÓN DE MENÚ
 // ============================================================
-const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
-const MQTT_TOPIC = 'kiosko/bnoches656/ventas';
 let mqttClient = null;
+let versionLocal = versionMenu;
+let menuPendiente = null;
 
 function conectarMQTT() {
-  if (typeof mqtt === 'undefined') {
-    setTimeout(conectarMQTT, 500);
-    return;
-  }
+  if (typeof mqtt === 'undefined') { setTimeout(conectarMQTT, 500); return; }
   mqttClient = mqtt.connect(MQTT_BROKER, {
     clientId: 'kiosko_cobro_' + Math.random().toString(16).slice(2, 8),
     clean: true,
@@ -433,49 +355,115 @@ function conectarMQTT() {
   });
 
   mqttClient.on('connect', () => {
-    console.log('✅ Conectado al servidor MQTT');
+    console.log('✅ Conectado a MQTT');
+    mqttClient.subscribe(MQTT_TOPIC_MENU, { qos: 1 });
+    procesarColaMQTT();
   });
 
-  mqttClient.on('error', (e) => {
-    console.warn('⚠️ Error MQTT:', e);
+  mqttClient.on('message', (topic, payload) => {
+    if (topic === MQTT_TOPIC_MENU) {
+      try {
+        const data = JSON.parse(payload.toString());
+        if (data.version && data.version !== versionLocal) {
+          console.log('📦 Nueva versión de menú detectada:', data.version);
+          menuPendiente = data;
+          mostrarBannerActualizacion(data.version);
+        }
+      } catch (e) { console.warn('Error parseando menú:', e); }
+    }
   });
+
+  mqttClient.on('error', (e) => console.warn('⚠️ Error MQTT:', e));
 }
 
+function mostrarBannerActualizacion(nuevaVersion) {
+  const banner = document.getElementById('update-banner');
+  const text = document.getElementById('nueva-version-text');
+  if (banner && text) {
+    text.textContent = 'v' + nuevaVersion;
+    banner.classList.add('visible');
+  }
+}
+
+function iniciarActualizacion() {
+  if (!menuPendiente) return;
+  
+  const container = document.getElementById('update-progress-container');
+  const fill = document.getElementById('update-progress-fill');
+  const percentText = document.getElementById('update-percent');
+  
+  if (!container || !fill || !percentText) return;
+  
+  container.classList.add('visible');
+  let progress = 0;
+  
+  const interval = setInterval(() => {
+    progress += Math.random() * 15 + 5; // Simula descarga
+    if (progress > 100) progress = 100;
+    
+    fill.style.width = progress + '%';
+    percentText.textContent = Math.floor(progress) + '%';
+    
+    if (progress >= 100) {
+      clearInterval(interval);
+      
+      // Guardar menú en localStorage
+      localStorage.setItem('kiosko_menu', JSON.stringify(menuPendiente));
+      versionLocal = menuPendiente.version;
+      
+      setTimeout(() => {
+        percentText.textContent = '¡Listo! Reiniciando...';
+        setTimeout(() => {
+          location.reload(); // Reinicia la app con los nuevos datos
+        }, 1000);
+      }, 500);
+    }
+  }, 200);
+}
+
+// ====== VENTAS MQTT ======
 function enviarVentaMQTT(venta) {
   if (!mqttClient || !mqttClient.connected) {
-    console.warn('⚠️ Sin conexión MQTT. La venta se guardó localmente.');
+    console.warn('⚠️ Sin conexión MQTT. Venta guardada en cola.');
     const cola = JSON.parse(localStorage.getItem('cola_mqtt') || '[]');
     cola.push(venta);
     localStorage.setItem('cola_mqtt', JSON.stringify(cola));
     return;
   }
-
-  mqttClient.publish(MQTT_TOPIC, JSON.stringify(venta), { qos: 1 }, (err) => {
+  mqttClient.publish(MQTT_TOPIC_VENTAS, JSON.stringify(venta), { qos: 1 }, (err) => {
     if (err) {
-      console.warn('❌ Error publicando en MQTT:', err);
+      console.warn('❌ Error publicando venta:', err);
+      const cola = JSON.parse(localStorage.getItem('cola_mqtt') || '[]');
+      cola.push(venta);
+      localStorage.setItem('cola_mqtt', JSON.stringify(cola));
     } else {
-      console.log('✅ Venta enviada a MQTT:', venta.num);
+      console.log('✅ Venta enviada:', venta.num);
     }
   });
 }
 
-// Procesar cola pendiente al conectar
-setInterval(() => {
-  if (mqttClient && mqttClient.connected) {
-    const cola = JSON.parse(localStorage.getItem('cola_mqtt') || '[]');
-    if (cola.length > 0) {
-      cola.forEach(v => mqttClient.publish(MQTT_TOPIC, JSON.stringify(v), { qos: 1 }));
-      localStorage.setItem('cola_mqtt', '[]');
-    }
-  }
-}, 10000);
+function procesarColaMQTT() {
+  if (!mqttClient || !mqttClient.connected) return;
+  const cola = JSON.parse(localStorage.getItem('cola_mqtt') || '[]');
+  if (cola.length === 0) return;
+  console.log(`Procesando ${cola.length} ventas en cola...`);
+  cola.forEach(v => {
+    mqttClient.publish(MQTT_TOPIC_VENTAS, JSON.stringify(v), { qos: 1 }, (err) => {
+      if (!err) console.log('✅ Venta en cola enviada:', v.num);
+    });
+  });
+  localStorage.setItem('cola_mqtt', '[]');
+}
+
+setInterval(procesarColaMQTT, 10000);
+window.addEventListener('online', procesarColaMQTT);
 
 // Inicio
 cargarEstado();
 conectarMQTT();
 document.querySelectorAll('.desc-btn').forEach(btn => { btn.classList.remove('activo'); if (btn.textContent.includes(descuento === 0 ? 'Sin' : '-' + descuento)) btn.classList.add('activo'); });
 document.querySelectorAll('.tab').forEach(t => { t.className = 'tab'; if (t.dataset.cat === tabActiva) t.classList.add('activo-' + tabActiva); });
-actualizarMesasUI(); renderBloques(); renderCuenta(); actualizarPago(); renderPendientes(); renderHistorial();
+actualizarMesasUI(); renderCuenta(); actualizarPago(); renderPendientes(); renderHistorial();
 </script>
 </body>
 </html>
