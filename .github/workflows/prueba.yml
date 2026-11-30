@@ -1,0 +1,9 @@
+name: Prueba de Boton
+on:
+  workflow_dispatch:
+jobs:
+  saludar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Saludar
+        run: echo "Hola, el bot funciona"
