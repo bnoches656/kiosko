@@ -6,23 +6,33 @@ on:
 jobs:
   guardar:
     runs-on: ubuntu-latest
+    # Evita que el bot se dispare a sí mismo en bucle
+    if: github.actor != 'Kiosko Bot' 
     steps:
       - uses: actions/checkout@v3
+      
       - name: Guardar en ventas.json
         run: |
+          # 1. Guardamos el payload temporalmente
           echo '${{ github.event.client_payload.venta }}' > temp.json
+          
+          # 2. Ejecutamos Node para modificar el JSON
           node -e "
             const fs = require('fs');
             let ventas = [];
-            try { ventas = JSON.parse(fs.readFileSync('ventas.json')); } catch(e) {}
+            // IMPORTANTE: Ahora la ruta es public/ventas.json
+            try { ventas = JSON.parse(fs.readFileSync('public/ventas.json')); } catch(e) {}
             const nueva = JSON.parse(fs.readFileSync('temp.json'));
             ventas.unshift(nueva);
-            fs.writeFileSync('ventas.json', JSON.stringify(ventas, null, 2));
+            fs.writeFileSync('public/ventas.json', JSON.stringify(ventas, null, 2));
           "
+          
       - name: Commit y Push
         run: |
           git config user.name "Kiosko Bot"
           git config user.email "bot@kiosko.com"
-          git add ventas.json
-          git commit -m "Nueva venta"
+          # IMPORTANTE: También cambiamos la ruta aquí
+          git add public/ventas.json
+          # El '|| exit 0' evita que el flujo falle si no hay cambios que guardar
+          git commit -m "Nueva venta" || exit 0
           git push
